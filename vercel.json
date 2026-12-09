@@ -1,5 +1,0 @@
-{
-  "functions": {
-    "api/stream.js": { "maxDuration": 60 }
-  }
-}
