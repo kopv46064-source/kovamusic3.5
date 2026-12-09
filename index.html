@@ -1758,38 +1758,40 @@
     }
 
     async function searchSaavnTracks(query, limit = 12) {
-      for (const node of SAAVN_NODES) {
-        try {
-          const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), 3200);
-          const res = await fetch(`${node}/api/search/songs?query=${encodeURIComponent(query)}&limit=${limit}`, { signal: ctrl.signal });
-          clearTimeout(timer);
-          if (!res.ok) continue;
-          const json = await res.json();
-          const list = json?.data?.results || [];
-          if (!list.length) continue;
-          return list.map(item => {
-            const imgs = item.image || [];
-            const dls = item.downloadUrl || [];
-            const bestImg = imgs[imgs.length - 1]?.url || '';
-            const bestDl = dls[dls.length - 1]?.url || '';
-            const artist = (item.artists?.primary || []).map(a => a.name).join(', ') || 'Unknown';
-            const title = (item.name || 'Untitled').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
-            const isRemix = /dj|remix|slowed|reverb|mashup/i.test(title);
-            return bestDl ? {
-              id: 'svn_' + item.id,
-              title,
-              artist,
-              cover: bestImg,
-              url: bestDl,
-              source: '320K',
-              isRemix,
-              isLocal: false
-            } : null;
-          }).filter(Boolean);
-        } catch (_) {}
+      const tasks = SAAVN_NODES.map(async (node) => {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 2800);
+        const res = await fetch(`${node}/api/search/songs?query=${encodeURIComponent(query)}&limit=${limit}`, { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error('Saavn HTTP ' + res.status);
+        const json = await res.json();
+        const list = json?.data?.results || [];
+        if (!list.length) throw new Error('Empty Saavn');
+        return list.map(item => {
+          const imgs = item.image || [];
+          const dls = item.downloadUrl || [];
+          const bestImg = imgs[imgs.length - 1]?.url || '';
+          const bestDl = dls[dls.length - 1]?.url || '';
+          const artist = (item.artists?.primary || []).map(a => a.name).join(', ') || 'Unknown';
+          const title = (item.name || 'Untitled').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+          const isRemix = /dj|remix|slowed|reverb|mashup/i.test(title);
+          return bestDl ? {
+            id: 'svn_' + item.id,
+            title,
+            artist,
+            cover: bestImg,
+            url: bestDl,
+            source: '320K',
+            isRemix,
+            isLocal: false
+          } : null;
+        }).filter(Boolean);
+      });
+      try {
+        return await Promise.any(tasks);
+      } catch (_) {
+        return [];
       }
-      return [];
     }
 
     async function searchItunesTracks(query, limit = 10) {
@@ -1864,30 +1866,36 @@
       render();
 
       try {
-        const [ytRes, saavnRes, audiusRes, itunesRes, lyricMatch] = await Promise.all([
-          searchYouTubeHybrid(clean, 16),
-          searchSaavnTracks(clean, 10),
+        const isDjIntent = /dj|remix|jedag|jedug|koplo|breakbeat|slowed|reverb|tiktok|phonk/i.test(clean);
+        const [saavnRes, ytRes, audiusRes, itunesRes, lyricMatch] = await Promise.all([
+          searchSaavnTracks(clean, 12),
+          searchYouTubeHybrid(clean, 14),
           searchAudiusTracks(clean, 10),
           searchItunesTracks(clean, 8),
           clean.split(/\s+/).length >= 3 ? resolveSongFromLyric(clean) : Promise.resolve(null)
         ]);
 
-        const fullTracks = interleaveMulti([saavnRes, ytRes, audiusRes]);
+        // Direct CDN tracks (Saavn 320K + Audius FULL) play in <0.3s like Spotify; put them first for standard queries
+        const directCdnTracks = [...saavnRes, ...audiusRes];
+        const fullTracks = isDjIntent
+          ? interleaveMulti([ytRes, directCdnTracks])
+          : [...directCdnTracks, ...ytRes];
+
         let combined = fullTracks.length >= 3 ? [...fullTracks, ...itunesRes.slice(0, 3)] : [...fullTracks, ...itunesRes];
 
         if (lyricMatch && fullTracks.length < 3) {
           state.resolvedLyricMatch = lyricMatch;
           const resolvedQuery = `${lyricMatch.title} ${lyricMatch.artist}`;
-          const [yt2, svn2] = await Promise.all([
-            searchYouTubeHybrid(resolvedQuery, 10),
-            searchSaavnTracks(resolvedQuery, 6)
+          const [svn2, yt2] = await Promise.all([
+            searchSaavnTracks(resolvedQuery, 6),
+            searchYouTubeHybrid(resolvedQuery, 8)
           ]);
-          combined = [...yt2, ...svn2, ...combined];
+          combined = [...svn2, ...yt2, ...combined];
         }
 
         const seen = new Set();
         state.searchResults = combined.filter(item => {
-          const key = `${item.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 22)}_${item.source}`;
+          const key = `${item.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 24)}_${item.source}`;
           if (seen.has(key)) return false;
           seen.add(key);
           return true;
@@ -1968,27 +1976,27 @@
     async function resolveDirectClientAudio(videoId) {
       if (!videoId) return null;
       const tasks = [
-        ...PIPED_NODES.slice(0, 4).map(async (node) => {
-          const ctrl = new AbortController();
-          const t = setTimeout(() => ctrl.abort(), 3200);
-          const res = await fetch(`${node}/streams/${videoId}`, { signal: ctrl.signal });
-          clearTimeout(t);
-          if (!res.ok) throw new Error('Piped fail');
-          const data = await res.json();
-          const best = (data.audioStreams || []).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
-          if (!best || !best.url) throw new Error('No piped url');
-          return best.url;
-        }),
         ...INVIDIOUS_NODES.slice(0, 4).map(async (inv) => {
           const ctrl = new AbortController();
-          const t = setTimeout(() => ctrl.abort(), 3200);
+          const t = setTimeout(() => ctrl.abort(), 2800);
           const res = await fetch(`${inv}/api/v1/videos/${videoId}`, { signal: ctrl.signal });
           clearTimeout(t);
           if (!res.ok) throw new Error('Inv fail');
           const data = await res.json();
           const af = (data.adaptiveFormats || []).filter(f => f.type && f.type.startsWith('audio/'));
           if (!af.length) throw new Error('No inv audio');
-          return `${inv}/latest_version?id=${videoId}&itag=${af[0].itag || 140}&local=true`;
+          return { url: `${inv}/latest_version?id=${videoId}&itag=${af[0].itag || 140}&local=true`, source: 'MIRROR' };
+        }),
+        ...PIPED_NODES.slice(0, 3).map(async (node) => {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 2800);
+          const res = await fetch(`${node}/streams/${videoId}`, { signal: ctrl.signal });
+          clearTimeout(t);
+          if (!res.ok) throw new Error('Piped fail');
+          const data = await res.json();
+          const best = (data.audioStreams || []).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
+          if (!best || !best.url) throw new Error('No piped url');
+          return { url: best.url, source: 'MIRROR' };
         })
       ];
       try {
@@ -1998,8 +2006,26 @@
       }
     }
 
-    // --- 3. PLAYER ENGINE & BACKGROUND MEDIA SESSION ---
+    async function resolveCdnMatchForTrack(track) {
+      const cleanQuery = track.title
+        .replace(/\(.*?\)|\[.*?\]|\|.*/g, '')
+        .replace(/official|video|lyrics|lirik|audio|mv|hd|4k|full bass/gi, '')
+        .trim();
+      const searchQ = cleanQuery.length >= 3 ? cleanQuery : track.title;
+      const [svnAlt, audAlt] = await Promise.all([
+        searchSaavnTracks(searchQ, 2),
+        searchAudiusTracks(searchQ, 2)
+      ]);
+      const best = [...svnAlt, ...audAlt][0];
+      if (!best || !best.url) throw new Error('No CDN match');
+      return { url: best.url, source: best.source || '320K' };
+    }
+
+    // --- 3. PLAYER ENGINE, PARALLEL STREAM RACER & STALL GUARD ---
     let streamWatchdog = null;
+    let playbackStallGuard = null;
+    let lastCheckedTime = -1;
+    let stallStrikes = 0;
 
     function playFromList(list, index) {
       state.queue = [...list];
@@ -2007,57 +2033,69 @@
       loadAndPlayCurrent();
     }
 
-    async function triggerStreamFallback(track, playToken) {
-      if (state.playToken !== playToken) return;
-      clearTimeout(streamWatchdog);
-      audio.onerror = null;
-
-      document.getElementById('fpTelemetry').textContent = 'ORBIT // SWITCHING MIRROR...';
-      showToast('Menghubungkan server cadangan...');
-
-      // Step 1: Parallel client-side Piped/Invidious race
-      const directUrl = await resolveDirectClientAudio(track.videoId);
-      if (state.playToken !== playToken) return;
-      if (directUrl) {
-        track.url = directUrl;
-        audio.src = directUrl;
-        audio.play().then(() => {
-          state.isPlaying = true;
-          updatePlayerUI();
-        }).catch(() => {});
-        return;
+    function resetProgressDisplay() {
+      const sk = document.getElementById('seeker');
+      if (sk) {
+        sk.value = 0;
+        sk.style.setProperty('--p', '0%');
       }
+      const miniBar = document.getElementById('miniProgressBar');
+      if (miniBar) miniBar.style.width = '0%';
+      const curEl = document.getElementById('currentTime');
+      const totEl = document.getElementById('totalTime');
+      if (curEl) curEl.textContent = '00:00';
+      if (totEl) totEl.textContent = '--:--';
+    }
 
-      // Step 2: Smart Full-Audio Search Fallback (Saavn 320K + Audius FULL + iTunes)
-      const cleanQuery = track.title
-        .replace(/\(.*?\)|\[.*?\]|\|.*/g, '')
-        .replace(/official|video|lyrics|lirik|audio|mv|hd|4k/gi, '')
-        .trim();
-      const searchQ = cleanQuery.length >= 3 ? cleanQuery : track.title;
+    function startPlaybackStallGuard(track, playToken) {
+      clearInterval(playbackStallGuard);
+      lastCheckedTime = -1;
+      stallStrikes = 0;
 
-      const [svnAlt, audAlt, itnAlt] = await Promise.all([
-        searchSaavnTracks(searchQ, 3),
-        searchAudiusTracks(searchQ, 3),
-        searchItunesTracks(searchQ, 2)
-      ]);
-      if (state.playToken !== playToken) return;
+      playbackStallGuard = setInterval(() => {
+        if (state.playToken !== playToken) {
+          clearInterval(playbackStallGuard);
+          return;
+        }
+        if (!state.isPlaying || audio.paused || !audio.duration) {
+          stallStrikes = 0;
+          return;
+        }
+        if (Math.abs(audio.currentTime - lastCheckedTime) < 0.15) {
+          stallStrikes++;
+          if (stallStrikes >= 2) {
+            // Audio froze mid-playback (e.g. stuck at 00:13) -> auto-recover to backup CDN/mirror
+            stallStrikes = 0;
+            const resumeAt = audio.currentTime;
+            recoverStalledPlayback(track, playToken, resumeAt);
+          }
+        } else {
+          stallStrikes = 0;
+        }
+        lastCheckedTime = audio.currentTime;
+      }, 1800);
+    }
 
-      const fullAlt = [...svnAlt, ...audAlt, ...itnAlt];
-      if (fullAlt.length && fullAlt[0].url) {
-        track.url = fullAlt[0].url;
-        track.source = fullAlt[0].source;
-        audio.src = track.url;
-        audio.play().then(() => {
-          state.isPlaying = true;
-          updatePlayerUI();
-          showToast(`Terhubung via ${track.source} Audio`);
-        }).catch(() => {});
-      } else {
-        state.isPlaying = false;
-        updatePlayerUI();
-        document.getElementById('fpTelemetry').textContent = 'ORBIT // STREAM UNAVAILABLE';
-        showToast('Stream tidak tersedia, coba pilih hasil lain');
-      }
+    async function recoverStalledPlayback(track, playToken, resumeAt) {
+      if (state.playToken !== playToken || track.isLocal) return;
+      document.getElementById('fpTelemetry').textContent = 'ORBIT // RECOVERING STREAM...';
+      try {
+        const backup = await Promise.any([
+          resolveCdnMatchForTrack(track),
+          resolveDirectClientAudio(track.videoId).then(r => r ? r : Promise.reject('no mirror'))
+        ]);
+        if (state.playToken !== playToken) return;
+        track.url = backup.url;
+        track.source = backup.source;
+        audio.src = backup.url;
+        audio.onloadedmetadata = () => {
+          if (resumeAt > 1 && audio.duration && resumeAt < audio.duration - 2) {
+            audio.currentTime = resumeAt;
+          }
+          document.getElementById('fpTelemetry').textContent = `ORBIT // ${track.source} STREAM`;
+        };
+        audio.play().catch(() => {});
+      } catch (_) {}
     }
 
     async function loadAndPlayCurrent() {
@@ -2067,6 +2105,9 @@
       const playToken = Date.now() + Math.random();
       state.playToken = playToken;
       clearTimeout(streamWatchdog);
+      clearInterval(playbackStallGuard);
+      audio.pause();
+      resetProgressDisplay();
 
       if (activeObjectUrl) {
         URL.revokeObjectURL(activeObjectUrl);
@@ -2077,51 +2118,107 @@
       render();
       fetchSyncedLyrics(track.title, track.artist);
 
+      // 1. Local Offline File -> Instant 0ms playback
       if (track.isLocal && track.blob) {
         activeObjectUrl = URL.createObjectURL(track.blob);
+        audio.onerror = null;
         audio.src = activeObjectUrl;
         setupLocalAnalyser();
-      } else if (track.videoId) {
-        document.getElementById('fpTelemetry').textContent = 'ORBIT // CONNECTING FULL AUDIO...';
-        const proxyUrl = `/api/stream?v=${encodeURIComponent(track.videoId)}`;
-        track.url = proxyUrl;
-        audio.src = proxyUrl;
+        audio.play().then(() => {
+          if (state.playToken !== playToken) return;
+          state.isPlaying = true;
+          updatePlayerUI();
+          updateMediaSession(track);
+        }).catch(() => {});
+        return;
+      }
 
-        let fallbackTriggered = false;
-        const runFallbackOnce = () => {
-          if (fallbackTriggered || state.playToken !== playToken) return;
-          fallbackTriggered = true;
-          triggerStreamFallback(track, playToken);
+      // 2. Direct CDN Track (Saavn 320K / Audius FULL / iTunes) -> Instant Spotify-speed playback
+      if (!track.videoId && track.url) {
+        document.getElementById('fpTelemetry').textContent = `ORBIT // ${track.source || '320K'} STREAM`;
+        audio.src = track.url;
+        audio.onerror = async () => {
+          audio.onerror = null;
+          try {
+            const alt = await resolveCdnMatchForTrack(track);
+            if (state.playToken === playToken) {
+              track.url = alt.url;
+              audio.src = alt.url;
+              audio.play().catch(() => {});
+            }
+          } catch (_) {
+            showToast('Stream tidak tersedia, lanjut lagu berikutnya...');
+            setTimeout(() => { if (state.playToken === playToken) nextTrack(); }, 1000);
+          }
         };
+        audio.play().then(() => {
+          if (state.playToken !== playToken) return;
+          state.isPlaying = true;
+          updatePlayerUI();
+          updateMediaSession(track);
+          startPlaybackStallGuard(track, playToken);
+        }).catch(() => {});
+        return;
+      }
 
+      // 3. YouTube / Remix Track -> Parallel Race (Proxy + Client Mirror + Direct CDN Match simultaneously)
+      document.getElementById('fpTelemetry').textContent = 'ORBIT // BUFFERING AUDIO...';
+      const proxyUrl = `/api/stream?v=${encodeURIComponent(track.videoId)}`;
+      let settled = false;
+
+      const commitStream = (streamUrl, sourceLabel) => {
+        if (settled || state.playToken !== playToken) return;
+        settled = true;
+        clearTimeout(streamWatchdog);
+        track.url = streamUrl;
+        if (sourceLabel) track.source = sourceLabel;
+        audio.onerror = () => {
+          recoverStalledPlayback(track, playToken, audio.currentTime || 0);
+        };
         audio.onloadedmetadata = () => {
-          clearTimeout(streamWatchdog);
           if (state.playToken === playToken) {
             document.getElementById('fpTelemetry').textContent = `ORBIT // ${track.source || 'FULL'} STREAM`;
           }
         };
+        audio.src = streamUrl;
+        audio.play().then(() => {
+          if (state.playToken !== playToken) return;
+          state.isPlaying = true;
+          updatePlayerUI();
+          updateMediaSession(track);
+          startPlaybackStallGuard(track, playToken);
+        }).catch(() => {});
+      };
 
-        audio.onerror = () => runFallbackOnce();
-
-        // Watchdog: if Vercel proxy hasn't started metadata within 4.2s, auto-switch immediately
-        streamWatchdog = setTimeout(() => {
-          if (!audio.duration && audio.readyState < 2) {
-            runFallbackOnce();
-          }
-        }, 4200);
-      } else {
-        audio.onerror = null;
-        audio.src = track.url;
-      }
-
-      audio.play().then(() => {
-        if (state.playToken !== playToken) return;
-        state.isPlaying = true;
-        updatePlayerUI();
-        updateMediaSession(track);
-      }).catch(() => {
-        // Ignore transient AbortError while source connects
+      // Race A: Verify /api/stream proxy responds with valid audio headers
+      const proxyRace = fetch(proxyUrl, { headers: { Range: 'bytes=0-65535' } }).then(res => {
+        const ct = (res.headers.get('content-type') || '').toLowerCase();
+        if ((res.ok || res.status === 206) && !ct.includes('json') && !ct.includes('html')) {
+          return { url: proxyUrl, source: track.source || 'FULL' };
+        }
+        throw new Error('Proxy unavailable');
       });
+
+      // Race B: Direct CDN match (wins in ~300ms if song exists on Saavn/Audius!)
+      const cdnRace = resolveCdnMatchForTrack(track);
+
+      // Race C: Client-side Invidious/Piped mirror
+      const mirrorRace = resolveDirectClientAudio(track.videoId).then(r => r ? r : Promise.reject('No mirror'));
+
+      Promise.any([cdnRace, proxyRace, mirrorRace])
+        .then(winner => commitStream(winner.url, winner.source))
+        .catch(async () => {
+          if (settled || state.playToken !== playToken) return;
+          // Final fallback: 30s catalog preview so user still hears the track
+          const itn = await searchItunesTracks(track.title, 1);
+          if (itn.length && itn[0].url) {
+            commitStream(itn[0].url, '30S');
+          } else {
+            document.getElementById('fpTelemetry').textContent = 'ORBIT // TRACK UNAVAILABLE';
+            showToast('Lagu tidak tersedia, lanjut ke berikutnya...');
+            setTimeout(() => { if (state.playToken === playToken) nextTrack(); }, 1100);
+          }
+        });
     }
 
     function togglePlay() {
@@ -2203,8 +2300,27 @@
       }
     });
 
-    audio.addEventListener('play', () => document.body.classList.add('is-playing'));
-    audio.addEventListener('pause', () => document.body.classList.remove('is-playing'));
+    audio.addEventListener('play', () => {
+      state.isPlaying = true;
+      document.body.classList.add('is-playing');
+    });
+    audio.addEventListener('playing', () => {
+      state.isPlaying = true;
+      document.body.classList.add('is-playing');
+      const track = state.queue[state.currentIndex];
+      if (track) {
+        document.getElementById('fpTelemetry').textContent = `ORBIT // ${track.isLocal ? 'LOCAL FILE' : (track.source || 'FULL')} STREAM`;
+      }
+    });
+    audio.addEventListener('waiting', () => {
+      if (state.isPlaying) {
+        document.getElementById('fpTelemetry').textContent = 'ORBIT // BUFFERING...';
+      }
+    });
+    audio.addEventListener('pause', () => {
+      state.isPlaying = false;
+      document.body.classList.remove('is-playing');
+    });
 
     function updateMediaSession(track) {
       if ('mediaSession' in navigator) {
