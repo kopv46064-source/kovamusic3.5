@@ -1631,7 +1631,10 @@
         clearTimeout(timer);
         cleanup();
         if (Array.isArray(data) && Array.isArray(data[1])) {
-          state.suggestions = data[1].slice(0, 6);
+          state.suggestions = data[1]
+            .map(item => typeof item === 'string' ? item : (Array.isArray(item) ? String(item[0] || '') : ''))
+            .filter(Boolean)
+            .slice(0, 6);
           updateSuggestBox();
         }
       };
@@ -1962,6 +1965,40 @@
       }
     }
 
+    async function resolveDirectClientAudio(videoId) {
+      // Try Invidious local proxy first (works directly from mobile IP)
+      for (const inv of INVIDIOUS_NODES.slice(0, 3)) {
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 3500);
+          const res = await fetch(`${inv}/api/v1/videos/${videoId}`, { signal: ctrl.signal });
+          clearTimeout(t);
+          if (res.ok) {
+            const data = await res.json();
+            const af = (data.adaptiveFormats || []).filter(f => f.type && f.type.startsWith('audio/'));
+            if (af.length) {
+              return `${inv}/latest_version?id=${videoId}&itag=${af[0].itag || 140}&local=true`;
+            }
+          }
+        } catch (_) {}
+      }
+      // Try Piped audioStreams proxy
+      for (const node of PIPED_NODES.slice(0, 3)) {
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 3500);
+          const res = await fetch(`${node}/streams/${videoId}`, { signal: ctrl.signal });
+          clearTimeout(t);
+          if (res.ok) {
+            const data = await res.json();
+            const best = (data.audioStreams || []).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
+            if (best && best.url) return best.url;
+          }
+        } catch (_) {}
+      }
+      return null;
+    }
+
     // --- 3. PLAYER ENGINE & BACKGROUND MEDIA SESSION ---
     function playFromList(list, index) {
       state.queue = [...list];
@@ -1986,19 +2023,41 @@
         audio.src = activeObjectUrl;
         setupLocalAnalyser();
       } else if (track.videoId) {
-        document.getElementById('fpTelemetry').textContent = 'ORBIT // PROXY FULL STREAM';
-        const proxyUrl = `/api/stream?v=${track.videoId}`;
+        document.getElementById('fpTelemetry').textContent = 'ORBIT // CONNECTING FULL AUDIO...';
+        const proxyUrl = `/api/stream?v=${encodeURIComponent(track.videoId)}`;
         track.url = proxyUrl;
         audio.src = proxyUrl;
 
+        audio.onloadedmetadata = () => {
+          document.getElementById('fpTelemetry').textContent = `ORBIT // ${track.source || 'FULL'} STREAM`;
+        };
+
         audio.onerror = async () => {
           audio.onerror = null;
-          showToast('Mencari server cadangan full audio...');
+          showToast('Menghubungkan jalur cadangan...');
+          const directUrl = await resolveDirectClientAudio(track.videoId);
+          if (directUrl) {
+            track.url = directUrl;
+            audio.src = directUrl;
+            audio.play().catch(() => {});
+            updatePlayerUI();
+            return;
+          }
           const cleanQuery = track.title.replace(/\(.*?\)|\[.*?\]/g, '').trim();
-          const [svnAlt, audAlt] = await Promise.all([
+          const [ytAlt, svnAlt, audAlt] = await Promise.all([
+            searchYouTubeHybrid(cleanQuery + ' audio', 4),
             searchSaavnTracks(cleanQuery, 2),
             searchAudiusTracks(cleanQuery, 2)
           ]);
+          const altYt = ytAlt.find(x => x.videoId && x.videoId !== track.videoId);
+          if (altYt) {
+            track.videoId = altYt.videoId;
+            track.url = `/api/stream?v=${encodeURIComponent(altYt.videoId)}`;
+            audio.src = track.url;
+            audio.play().catch(() => {});
+            updatePlayerUI();
+            return;
+          }
           const fullAlt = [...svnAlt, ...audAlt];
           if (fullAlt.length && fullAlt[0].url) {
             track.url = fullAlt[0].url;
@@ -2007,7 +2066,8 @@
             audio.play().catch(() => {});
             updatePlayerUI();
           } else {
-            showToast('Server sedang sibuk, coba pilih hasil lain');
+            document.getElementById('fpTelemetry').textContent = 'ORBIT // STREAM UNAVAILABLE';
+            showToast('Stream tidak tersedia, coba hasil lain');
           }
         };
       } else {
