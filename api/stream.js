@@ -1,4 +1,4 @@
-// api/stream.js — Fast YouTube Search API (?q=) + Cached Audio Proxy (?v=)
+// api/stream.js — Fast YouTube Search (?q=), Audio Proxy (?v=), & Direct Proxy Resolver (?resolve=)
 const streamCache = new Map(); // videoId -> { url, ua, expiresAt }
 const searchCache = new Map(); // query -> { items, expiresAt }
 
@@ -7,7 +7,8 @@ const INVIDIOUS_INSTANCES = [
   'https://invidious.nerdvpn.de',
   'https://iv.datura.network',
   'https://invidious.private.coffee',
-  'https://yt.artemislena.eu'
+  'https://yt.artemislena.eu',
+  'https://invidious.fdn.fr'
 ];
 
 const PIPED_INSTANCES = [
@@ -17,7 +18,7 @@ const PIPED_INSTANCES = [
   'https://pipedapi.ducks.party'
 ];
 
-async function fetchWithTimeout(url, options = {}, ms = 3500) {
+async function fetchWithTimeout(url, options = {}, ms = 3200) {
   const ctrl = new AbortController();
   const id = setTimeout(() => ctrl.abort(), ms);
   try {
@@ -80,7 +81,6 @@ async function searchYouTubeDirect(query, limit = 18) {
   const hit = searchCache.get(cacheKey);
   if (hit && hit.expiresAt > Date.now()) return hit.items.slice(0, limit);
 
-  // Method 1: YouTube Innertube WEB Search API
   try {
     const res = await fetchWithTimeout(
       'https://www.youtube.com/youtubei/v1/search?prettyPrint=false',
@@ -88,16 +88,16 @@ async function searchYouTubeDirect(query, limit = 18) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/133.0.0.0 Safari/537.36',
           'X-YouTube-Client-Name': '1',
-          'X-YouTube-Client-Version': '2.20250101.00.00',
+          'X-YouTube-Client-Version': '2.20260201.00.00',
           'Origin': 'https://www.youtube.com'
         },
         body: JSON.stringify({
           context: {
             client: {
               clientName: 'WEB',
-              clientVersion: '2.20250101.00.00',
+              clientVersion: '2.20260201.00.00',
               hl: 'id',
               gl: 'ID'
             }
@@ -105,7 +105,7 @@ async function searchYouTubeDirect(query, limit = 18) {
           query
         })
       },
-      3500
+      3400
     );
     if (res.ok) {
       const json = await res.json();
@@ -123,16 +123,15 @@ async function searchYouTubeDirect(query, limit = 18) {
     }
   } catch (_) {}
 
-  // Method 2: YouTube HTML ytInitialData fallback
   const htmlRes = await fetchWithTimeout(
     `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&hl=id&gl=ID`,
     {
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/133.0.0.0 Safari/537.36',
         'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8'
       }
     },
-    3800
+    3600
   );
   if (!htmlRes.ok) throw new Error('YT HTML ' + htmlRes.status);
   const html = await htmlRes.text();
@@ -156,10 +155,10 @@ async function getVisitorData(videoId) {
   try {
     const res = await fetchWithTimeout(`https://www.youtube.com/embed/${videoId}`, {
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/133.0.0.0 Safari/537.36',
         'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8'
       }
-    }, 2000);
+    }, 1800);
     const html = await res.text();
     const m = html.match(/"visitorData":"([^"]+)"/);
     return m ? m[1] : null;
@@ -202,7 +201,7 @@ async function resolveInnertubeClient(videoId, client, visitorData) {
       },
       body: JSON.stringify(payload)
     },
-    2800
+    2600
   );
 
   if (!res.ok) throw new Error('IT HTTP ' + res.status);
@@ -214,11 +213,11 @@ async function resolveInnertubeClient(videoId, client, visitorData) {
     audioFormats.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
 
   if (!best?.url) throw new Error('No direct IT url');
-  return { url: best.url, ua: client.userAgent };
+  return { url: best.url, ua: client.userAgent, directBrowserOk: false };
 }
 
 async function resolveInvidiousJson(base, videoId) {
-  const res = await fetchWithTimeout(`${base}/api/v1/videos/${videoId}`, {}, 2600);
+  const res = await fetchWithTimeout(`${base}/api/v1/videos/${videoId}`, {}, 2500);
   if (!res.ok) throw new Error('Inv HTTP ' + res.status);
   const data = await res.json();
   const af = (data.adaptiveFormats || []).filter(f => f.type && f.type.startsWith('audio/'));
@@ -226,12 +225,13 @@ async function resolveInvidiousJson(base, videoId) {
   const best = af.filter(f => f.type.includes('mp4')).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0] || af[0];
   return {
     url: `${base}/latest_version?id=${videoId}&itag=${best.itag || 140}&local=true`,
-    ua: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36'
+    ua: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/133.0 Mobile Safari/537.36',
+    directBrowserOk: true
   };
 }
 
 async function resolvePipedStream(base, videoId) {
-  const res = await fetchWithTimeout(`${base}/streams/${videoId}`, {}, 2600);
+  const res = await fetchWithTimeout(`${base}/streams/${videoId}`, {}, 2500);
   if (!res.ok) throw new Error('Piped HTTP ' + res.status);
   const data = await res.json();
   const streams = (data.audioStreams || []).filter(s => s.url);
@@ -241,7 +241,8 @@ async function resolvePipedStream(base, videoId) {
   if (!best?.url) throw new Error('Empty Piped');
   return {
     url: best.url,
-    ua: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36'
+    ua: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/133.0 Mobile Safari/537.36',
+    directBrowserOk: true
   };
 }
 
@@ -262,11 +263,11 @@ async function testAndFetchStream(videoId, candidatePromise, boundedRange) {
   const cand = await candidatePromise;
   const headers = { 'User-Agent': cand.ua };
   if (boundedRange) headers['Range'] = boundedRange;
-  const resp = await fetchWithTimeout(cand.url, { headers, redirect: 'follow' }, 3000);
+  const resp = await fetchWithTimeout(cand.url, { headers, redirect: 'follow' }, 2800);
   const ctype = (resp.headers.get('content-type') || '').toLowerCase();
   if ((resp.ok || resp.status === 206) && !ctype.includes('text/html') && !ctype.includes('application/json')) {
     streamCache.set(videoId, { url: cand.url, ua: cand.ua, expiresAt: Date.now() + 25 * 60 * 1000 });
-    return resp;
+    return { resp, cand };
   }
   throw new Error('Bad upstream: ' + resp.status);
 }
@@ -279,8 +280,9 @@ module.exports = async function handler(req, res) {
 
   if (req.method === 'OPTIONS') return res.status(200).end();
 
+  const { q, v, resolve } = req.query;
+
   // Route 1: Fast YouTube Search (?q=...)
-  const { q, v } = req.query;
   if (q && String(q).trim()) {
     try {
       const items = await searchYouTubeDirect(String(q).trim(), 18);
@@ -291,7 +293,21 @@ module.exports = async function handler(req, res) {
     }
   }
 
-  // Route 2: Audio Stream Proxy (?v=...) for Offline Download
+  // Route 2: Resolve Direct Browser-Playable Proxy Audio URL (?resolve=VIDEO_ID)
+  if (resolve && /^[a-zA-Z0-9_-]{11}$/.test(resolve)) {
+    try {
+      const tasks = [
+        ...INVIDIOUS_INSTANCES.map(inv => testAndFetchStream(resolve, resolveInvidiousJson(inv, resolve), 'bytes=0-32767')),
+        ...PIPED_INSTANCES.map(base => testAndFetchStream(resolve, resolvePipedStream(base, resolve), 'bytes=0-32767'))
+      ];
+      const { cand } = await Promise.any(tasks);
+      return res.status(200).json({ url: cand.url });
+    } catch (_) {
+      return res.status(200).json({ url: null });
+    }
+  }
+
+  // Route 3: Audio Stream Proxy (?v=...) for Background <audio> & Offline Download
   if (!v || !/^[a-zA-Z0-9_-]{11}$/.test(v)) {
     return res.status(400).json({ error: 'Invalid videoId or query' });
   }
@@ -303,7 +319,8 @@ module.exports = async function handler(req, res) {
     const cached = streamCache.get(v);
     if (cached && cached.expiresAt > Date.now()) {
       try {
-        workingUpstream = await testAndFetchStream(v, Promise.resolve(cached), boundedRange);
+        const hit = await testAndFetchStream(v, Promise.resolve(cached), boundedRange);
+        workingUpstream = hit.resp;
       } catch (_) {
         streamCache.delete(v);
       }
@@ -313,36 +330,45 @@ module.exports = async function handler(req, res) {
       const visitorData = await getVisitorData(v);
       const clients = [
         {
+          clientName: 'TVHTML5_SIMPLY_EMBEDDED_PLAYER',
+          clientVersion: '2.0',
+          headerId: '85',
+          userAgent: 'Mozilla/5.0 (SMART-TV; Linux; Tizen 7.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/6.0 TV Safari/537.36',
+          bodyExtra: {},
+          thirdParty: { embedUrl: 'https://www.youtube.com/' }
+        },
+        {
           clientName: 'WEB_EMBEDDED_PLAYER',
-          clientVersion: '1.20241201.00.00',
+          clientVersion: '1.20250201.00.00',
           headerId: '56',
-          userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+          userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/133.0.0.0 Safari/537.36',
           bodyExtra: {},
           thirdParty: { embedUrl: 'https://www.youtube.com/' }
         },
         {
           clientName: 'ANDROID_VR',
-          clientVersion: '1.56.21',
+          clientVersion: '1.60.19',
           headerId: '28',
-          userAgent: 'com.google.android.apps.youtube.vr.oculus/1.56.21 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip',
+          userAgent: 'com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip',
           bodyExtra: { deviceMake: 'Oculus', deviceModel: 'Quest 3', androidSdkVersion: 32, osName: 'Android', osVersion: '12L' }
         },
         {
           clientName: 'IOS',
-          clientVersion: '19.45.4',
+          clientVersion: '20.03.2',
           headerId: '5',
-          userAgent: 'com.google.ios.youtube/19.45.4 (iPhone16,2; U; CPU iOS 18_1_0 like Mac OS X;)',
-          bodyExtra: { deviceMake: 'Apple', deviceModel: 'iPhone16,2', osName: 'iPhone', osVersion: '18.1.0.22B83' }
+          userAgent: 'com.google.ios.youtube/20.03.2 (iPhone16,2; U; CPU iOS 18_2_0 like Mac OS X;)',
+          bodyExtra: { deviceMake: 'Apple', deviceModel: 'iPhone16,2', osName: 'iPhone', osVersion: '18.2.0.22C152' }
         }
       ];
 
       const raceTasks = [
-        ...clients.map(c => testAndFetchStream(v, resolveInnertubeClient(v, c, visitorData), boundedRange)),
-        ...INVIDIOUS_INSTANCES.slice(0, 3).map(inv => testAndFetchStream(v, resolveInvidiousJson(inv, v), boundedRange)),
-        ...PIPED_INSTANCES.slice(0, 3).map(base => testAndFetchStream(v, resolvePipedStream(base, v), boundedRange))
+        ...INVIDIOUS_INSTANCES.slice(0, 4).map(inv => testAndFetchStream(v, resolveInvidiousJson(inv, v), boundedRange)),
+        ...PIPED_INSTANCES.slice(0, 4).map(base => testAndFetchStream(v, resolvePipedStream(base, v), boundedRange)),
+        ...clients.map(c => testAndFetchStream(v, resolveInnertubeClient(v, c, visitorData), boundedRange))
       ];
 
-      workingUpstream = await Promise.any(raceTasks);
+      const winner = await Promise.any(raceTasks);
+      workingUpstream = winner.resp;
     }
 
     res.status(workingUpstream.status);
