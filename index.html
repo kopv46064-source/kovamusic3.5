@@ -5,40 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#07080c" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="manifest" href="manifest.json" />
-  <title>KovMusic — Orbital Audio Engine</title>
+  <title>KovMusic — Orbital Audio & Lyric Engine</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <style>
-    @property --hue {
-      syntax: '<number>';
-      inherits: true;
-      initial-value: 196;
-    }
-
     :root {
       --bg: #07080c;
       --surface: #0e1017;
       --surface-2: #151822;
-      --border: rgba(255, 255, 255, 0.075);
-      --border-hi: rgba(255, 255, 255, 0.15);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hi: rgba(255, 255, 255, 0.16);
       --text: #eef2ff;
-      --muted: #79829c;
-      --hue: 196;
-      --accent: hsl(var(--hue) 86% 63%);
-      --accent-soft: hsl(var(--hue) 86% 63% / 0.13);
-      --glow: hsl(var(--hue) 86% 63% / 0.22);
+      --muted: #7e87a1;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
       --ink: #05070c;
-      --rose: #fb7185;
       --emerald: #34d399;
       --amber: #fbbf24;
       --violet: #a78bfa;
       --safe-top: env(safe-area-inset-top, 12px);
       --safe-bottom: env(safe-area-inset-bottom, 12px);
-      --spring: cubic-bezier(.34, 1.56, .64, 1);
-      --out: cubic-bezier(.22, 1, .36, 1);
-      transition: --hue .85s ease;
     }
 
     * {
@@ -52,8 +38,6 @@
     body {
       font-family: 'Instrument Sans', -apple-system, sans-serif;
       background-color: var(--bg);
-      background-image: radial-gradient(rgba(255, 255, 255, 0.048) 1px, transparent 1px);
-      background-size: 22px 22px;
       color: var(--text);
       height: 100dvh;
       overflow: hidden;
@@ -61,57 +45,26 @@
       flex-direction: column;
     }
 
-    body::before {
-      content: "";
-      position: fixed;
-      inset: -15% -10% auto;
-      height: 55%;
-      z-index: -2;
-      pointer-events: none;
-      background:
-        radial-gradient(55% 65% at 80% 10%, hsl(var(--hue) 62% 22% / 0.38), transparent 72%),
-        radial-gradient(45% 55% at 15% 15%, rgba(56, 189, 248, 0.1), transparent 70%);
-    }
-
-    #spaceCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: -1;
-      pointer-events: none;
-    }
-
     button {
       font-family: inherit;
       color: inherit;
-      transition: transform .32s var(--spring), background .2s, color .2s, border-color .2s;
+      touch-action: manipulation;
     }
 
-    button:active {
-      transform: scale(.93);
-    }
-
-    :focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
+    button:active { opacity: 0.78; }
 
     h1, h3, .brand, .section-title, .track-title, .fp-title, .lyric-line {
       font-family: 'Bricolage Grotesque', sans-serif;
     }
 
-    /* Header */
     header {
       padding: calc(var(--safe-top) + 10px) 18px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: rgba(7, 8, 12, 0.84);
-      backdrop-filter: blur(14px);
+      background: rgba(7, 8, 12, 0.94);
       border-bottom: 1px solid var(--border);
       z-index: 10;
-      animation: drop .65s var(--out) both;
     }
 
     .brand {
@@ -119,7 +72,7 @@
       align-items: center;
       gap: 10px;
       font-weight: 800;
-      font-size: 1.22rem;
+      font-size: 1.2rem;
       letter-spacing: -0.03em;
     }
 
@@ -132,20 +85,16 @@
       background: var(--surface-2);
       border: 1px solid var(--border-hi);
       color: var(--accent);
-      letter-spacing: 0.04em;
     }
 
-    .header-actions {
-      display: flex;
-      gap: 8px;
-    }
+    .header-actions { display: flex; gap: 8px; }
 
     .eq {
       display: flex;
       align-items: flex-end;
       gap: 2px;
-      height: 15px;
-      width: 15px;
+      height: 14px;
+      width: 14px;
     }
 
     .eq i {
@@ -153,20 +102,12 @@
       height: 100%;
       background: var(--accent);
       border-radius: 1.5px;
-      transform-origin: bottom;
-      transform: scaleY(.3);
-      animation: eq 1.05s ease-in-out infinite;
-      animation-play-state: paused;
+      transform: scaleY(0.35);
     }
 
-    .eq i:nth-child(2) { animation-delay: -.35s; }
-    .eq i:nth-child(3) { animation-delay: -.75s; }
-
-    body.is-playing .eq i,
-    body.is-playing .mini-disc,
-    body.is-playing .vinyl {
-      animation-play-state: running;
-    }
+    body.is-playing .eq i { animation: eq 0.9s ease-in-out infinite; }
+    .eq i:nth-child(2) { animation-delay: -0.3s; }
+    .eq i:nth-child(3) { animation-delay: -0.6s; }
 
     .icon-btn {
       background: var(--surface);
@@ -178,7 +119,6 @@
       place-items: center;
       cursor: pointer;
       flex-shrink: 0;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
 
     .icon-btn.accent {
@@ -192,42 +132,31 @@
     body.is-playing .i-pause { display: block; }
     body.is-playing .i-play { display: none; }
 
-    /* Main Scroll */
     main {
       flex: 1;
       overflow-y: auto;
       padding: 14px 18px 185px;
-      scroll-behavior: smooth;
-      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
     }
 
-    main::-webkit-scrollbar {
-      display: none;
-    }
+    main::-webkit-scrollbar { display: none; }
 
-    /* Hero Card */
     .hero {
-      position: relative;
-      overflow: hidden;
-      border-radius: 20px;
+      border-radius: 18px;
       padding: 20px;
-      margin-bottom: 22px;
-      min-height: 192px;
-      background: linear-gradient(145deg, rgba(21, 24, 34, 0.9), rgba(11, 13, 19, 0.95));
+      margin-bottom: 20px;
+      background: linear-gradient(145deg, #141824, #0b0d14);
       border: 1px solid var(--border-hi);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 16px 36px rgba(0, 0, 0, 0.45);
     }
 
     .hero-sys {
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.66rem;
       color: var(--accent);
-      letter-spacing: 0.06em;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      margin-bottom: 9px;
-      position: relative;
+      margin-bottom: 8px;
     }
 
     .hero-sys::before {
@@ -236,72 +165,23 @@
       height: 6px;
       border-radius: 50%;
       background: var(--emerald);
-      box-shadow: 0 0 8px var(--emerald);
     }
 
     .hero h1 {
-      font-size: 1.88rem;
-      line-height: 1.05;
-      letter-spacing: -0.04em;
+      font-size: 1.75rem;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
       font-weight: 800;
-      max-width: 10ch;
-      position: relative;
     }
 
     .hero p {
       font-family: 'JetBrains Mono', monospace;
       color: var(--muted);
-      font-size: 0.73rem;
-      margin: 9px 0 16px;
-      position: relative;
+      font-size: 0.72rem;
+      margin: 8px 0 15px;
     }
 
-    .hero-actions {
-      display: flex;
-      gap: 8px;
-      position: relative;
-      flex-wrap: wrap;
-    }
-
-    .disc {
-      background:
-        conic-gradient(from 25deg, transparent 0 18%, rgba(255,255,255,0.11) 24%, transparent 32% 66%, rgba(255,255,255,0.08) 74%, transparent 82%),
-        repeating-radial-gradient(circle, #06070b 0 2px, #121520 3px 4px);
-    }
-
-    .hero-orbit {
-      position: absolute;
-      right: -66px;
-      top: -24px;
-      width: 224px;
-      height: 224px;
-      pointer-events: none;
-    }
-
-    .hero-orbit svg {
-      position: absolute;
-      inset: -14px;
-      width: calc(100% + 28px);
-      height: calc(100% + 28px);
-      animation: spin 38s linear infinite;
-    }
-
-    .hero-disc {
-      position: absolute;
-      inset: 14px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
-      animation: spin 16s linear infinite;
-    }
-
-    .hero-disc::after, .fp-art::before {
-      content: "";
-      position: absolute;
-      inset: 35%;
-      border-radius: 50%;
-      background: var(--accent);
-    }
+    .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
     .primary-btn {
       background: var(--accent);
@@ -319,7 +199,7 @@
     }
 
     .ghost-btn {
-      background: rgba(255, 255, 255, 0.04);
+      background: rgba(255, 255, 255, 0.05);
       border: 1px solid var(--border-hi);
       font-weight: 600;
       font-size: 0.84rem;
@@ -329,10 +209,9 @@
     }
 
     .section-title {
-      font-size: 1.02rem;
+      font-size: 1rem;
       font-weight: 700;
-      letter-spacing: -0.02em;
-      margin: 6px 0 11px;
+      margin: 6px 0 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -341,55 +220,29 @@
 
     .badge {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.65rem;
+      font-size: 0.64rem;
       font-weight: 600;
       padding: 3px 8px;
       border-radius: 7px;
       background: var(--accent-soft);
-      border: 1px solid hsl(var(--hue) 86% 63% / 0.28);
       color: var(--accent);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .pulse {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--rose);
-      animation: pulse 1.6s infinite;
-    }
-
-    /* Search & Live Autocomplete UI */
-    .search-wrap {
-      position: relative;
-      margin-bottom: 11px;
-      z-index: 15;
     }
 
     .search-box {
       display: flex;
       gap: 8px;
+      margin-bottom: 11px;
     }
 
     .search-field {
       flex: 1;
       min-width: 0;
-      position: relative;
       display: flex;
       align-items: center;
       background: var(--surface);
       border: 1px solid var(--border-hi);
       border-radius: 12px;
       padding: 0 11px;
-      transition: border-color .2s, box-shadow .28s;
-    }
-
-    .search-field:focus-within {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-soft);
     }
 
     .prompt-prefix {
@@ -398,7 +251,6 @@
       font-weight: 700;
       color: var(--accent);
       margin-right: 8px;
-      flex-shrink: 0;
     }
 
     .search-field input {
@@ -409,71 +261,8 @@
       color: var(--text);
       padding: 11px 0;
       font-size: 0.88rem;
-      font-family: inherit;
       outline: none;
       user-select: text;
-    }
-
-    .search-field input::-webkit-search-cancel-button {
-      -webkit-appearance: none;
-    }
-
-    .clear-search {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      width: 22px;
-      height: 22px;
-      border-radius: 6px;
-      display: grid;
-      place-items: center;
-      font-size: 0.7rem;
-      cursor: pointer;
-      margin-left: 6px;
-      flex-shrink: 0;
-    }
-
-    .suggest-box {
-      margin-top: 6px;
-      background: rgba(15, 18, 27, 0.96);
-      border: 1px solid var(--border-hi);
-      border-radius: 12px;
-      overflow: hidden;
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6);
-      display: none;
-    }
-
-    .suggest-box.open {
-      display: block;
-    }
-
-    .suggest-item {
-      width: 100%;
-      background: none;
-      border: 0;
-      border-bottom: 1px solid var(--border);
-      padding: 9px 12px;
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      text-align: left;
-      font-size: 0.82rem;
-      color: var(--text);
-      cursor: pointer;
-    }
-
-    .suggest-item:last-child {
-      border-bottom: 0;
-    }
-
-    .suggest-item:active {
-      background: var(--surface-2);
-    }
-
-    .suggest-icon {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.72rem;
-      color: var(--accent);
     }
 
     .chip-strip {
@@ -485,14 +274,11 @@
       scrollbar-width: none;
     }
 
-    .chip-strip::-webkit-scrollbar {
-      display: none;
-    }
+    .chip-strip::-webkit-scrollbar { display: none; }
 
     .query-chip {
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.71rem;
-      font-weight: 500;
       padding: 6px 10px;
       border-radius: 8px;
       background: var(--surface);
@@ -503,109 +289,30 @@
       flex-shrink: 0;
     }
 
-    .query-chip.active, .query-chip:active {
+    .query-chip.active {
       background: var(--accent-soft);
       border-color: var(--accent);
       color: var(--accent);
     }
 
-    .filter-row {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 12px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-
-    .filter-row::-webkit-scrollbar {
-      display: none;
-    }
-
-    .filter-tab {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.69rem;
-      font-weight: 600;
-      padding: 5px 10px;
-      border-radius: 7px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .filter-tab.active {
-      background: var(--text);
-      color: var(--ink);
-      border-color: var(--text);
-    }
-
-    .lyric-banner {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.71rem;
-      color: var(--emerald);
-      background: rgba(52, 211, 153, 0.08);
-      border: 1px solid rgba(52, 211, 153, 0.28);
-      border-radius: 10px;
-      padding: 8px 11px;
-      margin-bottom: 12px;
-    }
-
-    .recent-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
-    }
-
-    .recent-label {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.66rem;
-      color: var(--muted);
-    }
-
-    .recent-pill {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.68rem;
-      padding: 4px 8px;
-      border-radius: 6px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      cursor: pointer;
-    }
-
-    /* Track List */
-    .track-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
+    .track-list { display: flex; flex-direction: column; gap: 6px; }
 
     .track-item {
       display: flex;
       align-items: center;
       gap: 10px;
       padding: 8px 10px;
-      border-radius: 13px;
+      border-radius: 12px;
       cursor: pointer;
       width: 100%;
-      background: rgba(14, 16, 23, 0.78);
+      background: var(--surface);
       border: 1px solid var(--border);
       text-align: left;
-      color: inherit;
-      transition: background .18s, border-color .18s, transform .32s var(--spring);
-    }
-
-    .track-item:active {
-      background: var(--surface-2);
-      transform: scale(.98);
     }
 
     .track-item.active {
-      border-color: hsl(var(--hue) 86% 63% / 0.45);
-      background: linear-gradient(90deg, var(--accent-soft), rgba(14, 16, 23, 0.88));
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
     }
 
     .track-item.active .track-title,
@@ -616,27 +323,23 @@
     .track-idx {
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.7rem;
-      font-weight: 600;
       color: var(--muted);
-      width: 19px;
+      width: 20px;
       text-align: center;
       flex-shrink: 0;
     }
 
     .track-cover {
-      width: 46px;
-      height: 46px;
-      border-radius: 10px;
+      width: 44px;
+      height: 44px;
+      border-radius: 9px;
       flex-shrink: 0;
       display: grid;
       place-items: center;
       overflow: hidden;
-      font-family: 'Bricolage Grotesque', sans-serif;
       font-weight: 800;
-      font-size: 1.1rem;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      color: hsl(var(--h, 196) 90% 85%);
-      background: linear-gradient(135deg, hsl(var(--h, 196) 55% 26%), hsl(calc(var(--h, 196) + 38) 55% 15%));
+      background: #1a2030;
+      color: var(--accent);
     }
 
     .track-cover img, .mini-disc img, .fp-art img {
@@ -646,13 +349,10 @@
       display: block;
     }
 
-    .track-info {
-      flex: 1;
-      min-width: 0;
-    }
+    .track-info { flex: 1; min-width: 0; }
 
     .track-title {
-      font-size: 0.91rem;
+      font-size: 0.9rem;
       font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
@@ -660,7 +360,7 @@
     }
 
     .track-artist {
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       color: var(--muted);
       white-space: nowrap;
       overflow: hidden;
@@ -673,26 +373,17 @@
 
     .tag {
       font-family: 'JetBrains Mono', monospace;
-      display: inline-block;
       font-size: 0.58rem;
       font-weight: 600;
       padding: 1px 5px;
       border-radius: 5px;
       background: var(--surface-2);
-      border: 1px solid var(--border);
       color: var(--emerald);
       flex-shrink: 0;
     }
 
+    .tag.yt { color: var(--accent); }
     .tag.preview { color: var(--amber); }
-    .tag.full { color: var(--accent); }
-    .tag.remix { color: var(--violet); }
-
-    .track-actions {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
 
     .mini-action {
       background: none;
@@ -700,100 +391,64 @@
       color: var(--muted);
       padding: 7px;
       cursor: pointer;
-      border-radius: 8px;
-      display: grid;
-      place-items: center;
     }
 
     .skel {
-      height: 62px;
-      border-radius: 13px;
+      height: 60px;
+      border-radius: 12px;
+      background: var(--surface);
       border: 1px solid var(--border);
-      background: linear-gradient(100deg, var(--surface) 30%, var(--surface-2) 50%, var(--surface) 70%) 0 0 / 300% 100%;
-      animation: shim 1.35s linear infinite;
-    }
-
-    .enter .track-item {
-      animation: rise .5s var(--out) both;
-      animation-delay: calc(var(--i, 0) * 32ms);
-    }
-
-    .enter .hero {
-      animation: pop .65s var(--out) both;
-    }
-
-    .credit {
-      font-family: 'JetBrains Mono', monospace;
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.7rem;
-      margin-top: 26px;
-      opacity: 0.75;
     }
 
     .empty-state {
       text-align: center;
-      padding: 34px 18px;
+      padding: 26px 16px;
       color: var(--muted);
-      font-size: 0.85rem;
-      line-height: 1.55;
-      background: rgba(14, 16, 23, 0.55);
+      font-size: 0.84rem;
+      line-height: 1.5;
+      background: var(--surface);
       border: 1px dashed var(--border-hi);
       border-radius: 14px;
     }
 
-    /* Floating Mini Player */
+    /* Mini Player */
     .mini-player {
       position: fixed;
       left: 12px;
       right: 12px;
       bottom: calc(68px + var(--safe-bottom));
-      background: rgba(17, 20, 30, 0.92);
-      backdrop-filter: blur(20px);
+      background: #131722;
       border: 1px solid var(--border-hi);
-      border-radius: 16px;
+      border-radius: 15px;
       padding: 8px 10px;
-      display: flex;
+      display: none;
       align-items: center;
-      gap: 11px;
+      gap: 10px;
       z-index: 30;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
-      transform: translateY(140%) scale(.93);
-      opacity: 0;
-      pointer-events: none;
-      transition: transform .5s var(--spring), opacity .28s;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
     }
 
-    .mini-player.visible {
-      transform: none;
-      opacity: 1;
-      pointer-events: auto;
-    }
+    .mini-player.visible { display: flex; }
 
     .mini-disc {
-      width: 42px;
-      height: 42px;
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
       overflow: hidden;
       flex-shrink: 0;
       display: grid;
       place-items: center;
       font-weight: 800;
-      font-family: 'Bricolage Grotesque', sans-serif;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: linear-gradient(135deg, hsl(var(--hue) 55% 30%), hsl(calc(var(--hue) + 38) 55% 17%));
-      animation: spin 9s linear infinite;
-      animation-play-state: paused;
+      background: #1e2536;
     }
 
     .mini-progress {
       position: absolute;
       bottom: 0;
-      left: 14px;
-      right: 14px;
+      left: 12px;
+      right: 12px;
       height: 2px;
       background: rgba(255, 255, 255, 0.08);
-      border-radius: 2px;
       overflow: hidden;
     }
 
@@ -801,7 +456,6 @@
       height: 100%;
       width: 0;
       background: var(--accent);
-      transition: width .22s linear;
     }
 
     /* Bottom Nav */
@@ -812,33 +466,11 @@
       right: 0;
       height: calc(62px + var(--safe-bottom));
       padding-bottom: var(--safe-bottom);
-      background: rgba(7, 8, 12, 0.94);
-      backdrop-filter: blur(18px);
+      background: #090b10;
       border-top: 1px solid var(--border);
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       z-index: 25;
-      animation: rise .65s var(--out) .12s both;
-    }
-
-    .nav-ind {
-      position: absolute;
-      top: -1px;
-      left: 0;
-      width: 25%;
-      display: flex;
-      justify-content: center;
-      transform: translateX(calc(var(--t, 0) * 100%));
-      transition: transform .48s var(--spring);
-    }
-
-    .nav-ind::after {
-      content: "";
-      width: 28px;
-      height: 2.5px;
-      border-radius: 0 0 4px 4px;
-      background: var(--accent);
-      box-shadow: 0 4px 14px var(--accent);
     }
 
     .nav-btn {
@@ -855,201 +487,165 @@
       cursor: pointer;
     }
 
-    .nav-btn.active {
-      color: var(--accent);
-    }
+    .nav-btn.active { color: var(--accent); }
 
-    .nav-btn.active svg {
-      animation: bounce .45s var(--spring);
-    }
-
-    /* Full Screen Player */
+    /* Full Player */
     .full-player {
       position: fixed;
       inset: 0;
-      background:
-        radial-gradient(110% 55% at 50% 0%, hsl(var(--hue) 48% 16%), var(--bg) 68%),
-        var(--bg);
+      background: linear-gradient(180deg, #101726 0%, var(--bg) 55%);
       z-index: 50;
-      display: flex;
+      display: none;
       flex-direction: column;
-      padding: calc(var(--safe-top) + 12px) 24px calc(var(--safe-bottom) + 18px);
-      transform: translateY(100%);
-      visibility: hidden;
-      border-radius: 22px 22px 0 0;
-      transition: transform .48s var(--out), visibility 0s .48s;
-      touch-action: pan-x;
+      padding: calc(var(--safe-top) + 12px) 22px calc(var(--safe-bottom) + 18px);
     }
 
-    .full-player.open {
-      transform: translateY(0);
-      visibility: visible;
-      transition: transform .48s var(--out), visibility 0s;
-    }
+    .full-player.open { display: flex; }
 
-    .full-player.dragging {
-      transition: none;
+    .fp-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
     }
-
-    .full-player > * {
-      opacity: 0;
-      transform: translateY(20px);
-      transition: transform .6s var(--out), opacity .42s;
-    }
-
-    .full-player.open > * {
-      opacity: 1;
-      transform: none;
-      transition-delay: calc(.06s + var(--k, 0) * 45ms);
-    }
-
-    .fp-header { --k: 0; display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-    .fp-art-wrap { --k: 1; }
-    .lyrics-box { --k: 1; }
-    .fp-meta { --k: 2; }
-    .seeker-wrap { --k: 3; }
-    .fp-controls { --k: 4; }
-    .fp-tools { --k: 5; }
 
     .fp-label {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 600;
-      letter-spacing: 0.06em;
-      color: var(--muted);
+      color: var(--accent);
     }
 
     .fp-art-wrap {
       flex: 1;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
+      gap: 14px;
       min-height: 0;
-      margin: 4px 0 16px;
-      position: relative;
-    }
-
-    .orbital-stage {
-      position: relative;
-      width: min(76vw, 310px);
-      aspect-ratio: 1;
-      display: grid;
-      place-items: center;
-    }
-
-    #visualizerCanvas {
-      position: absolute;
-      inset: -26px;
-      width: calc(100% + 52px);
-      height: calc(100% + 52px);
-      pointer-events: none;
-    }
-
-    .vinyl {
-      width: 84%;
-      height: 84%;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      box-shadow: 0 26px 56px rgba(0, 0, 0, 0.75);
-      animation: spin 8s linear infinite;
-      animation-play-state: paused;
-      scale: .94;
-      transition: scale .7s var(--spring);
-    }
-
-    body.is-playing .vinyl {
-      scale: 1;
+      margin: 6px 0 14px;
     }
 
     .fp-art {
-      position: relative;
-      width: 42%;
+      width: min(58vw, 230px);
       aspect-ratio: 1;
-      border-radius: 50%;
+      border-radius: 24px;
       overflow: hidden;
       display: grid;
       place-items: center;
-      font-family: 'Bricolage Grotesque', sans-serif;
-      font-size: 2.3rem;
+      font-size: 3rem;
       font-weight: 800;
       color: #fff;
-      border: 2px solid rgba(255, 255, 255, 0.16);
-      background: linear-gradient(135deg, hsl(var(--hue) 60% 36%), hsl(calc(var(--hue) + 38) 60% 21%));
+      border: 1px solid var(--border-hi);
+      background: linear-gradient(135deg, #162238, #0d121d);
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.65);
     }
 
-    .fp-art::before {
-      inset: auto;
-      width: 12%;
-      aspect-ratio: 1;
-      background: var(--bg);
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      z-index: 2;
+    .live-lyric-pill {
+      width: 100%;
+      max-width: 340px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 12px;
+      padding: 9px 14px;
+      text-align: center;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+
+    /* Full Lyrics View */
+    .lyrics-panel {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      min-height: 0;
+      margin: 4px 0 12px;
+    }
+
+    .lyrics-panel.active { display: flex; }
+
+    .lyric-search-bar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .lyric-search-bar input {
+      flex: 1;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border-hi);
+      color: var(--text);
+      padding: 8px 11px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      user-select: text;
+      outline: none;
+    }
+
+    .lyric-search-bar button {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 0 12px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     .lyrics-box {
       flex: 1;
       overflow-y: auto;
-      padding: 40% 8px;
-      margin: 6px 0 18px;
-      display: none;
-      flex-direction: column;
-      gap: 16px;
-      scroll-behavior: smooth;
-      -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
-      mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
-    }
-
-    .lyrics-box::-webkit-scrollbar {
-      display: none;
-    }
-
-    .lyrics-box.active {
+      padding: 18px 8px 60px;
       display: flex;
-      animation: pop .4s var(--out);
+      flex-direction: column;
+      gap: 15px;
+      scroll-behavior: smooth;
+      background: rgba(14, 16, 23, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 16px;
     }
+
+    .lyrics-box::-webkit-scrollbar { display: none; }
 
     .lyric-line {
-      font-size: 1.32rem;
+      font-size: 1.15rem;
       font-weight: 700;
-      line-height: 1.28;
-      color: var(--text);
-      opacity: .26;
-      filter: blur(1.4px);
-      transform-origin: left;
-      transition: opacity .35s, filter .35s, transform .42s var(--spring);
+      line-height: 1.38;
+      color: var(--muted);
       cursor: pointer;
+      transition: color 0.18s ease, transform 0.18s ease;
     }
 
-    .lyric-line[data-d="1"] { opacity: .48; filter: blur(.7px); }
-    .lyric-line[data-d="2"] { opacity: .34; filter: blur(1.1px); }
-    .lyric-line.current { opacity: 1; filter: none; transform: scale(1.03); color: var(--accent); }
-
-    .fp-meta {
-      margin-bottom: 12px;
+    .lyric-line.current {
+      color: var(--accent);
+      transform: scale(1.02);
     }
+
+    .fp-meta { margin-bottom: 10px; }
 
     .fp-title {
-      font-size: 1.44rem;
+      font-size: 1.3rem;
       font-weight: 800;
-      letter-spacing: -0.03em;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
     .fp-artist {
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       color: var(--muted);
-      margin-top: 3px;
+      margin-top: 2px;
     }
 
-    .seeker-wrap {
-      margin-bottom: 10px;
-    }
+    .seeker-wrap { margin-bottom: 10px; }
 
     input.seeker {
       -webkit-appearance: none;
@@ -1065,7 +661,7 @@
     .seeker::-webkit-slider-runnable-track {
       height: 4px;
       border-radius: 99px;
-      background: linear-gradient(90deg, var(--accent) var(--p), rgba(255, 255, 255, 0.14) var(--p));
+      background: linear-gradient(90deg, var(--accent) var(--p), rgba(255, 255, 255, 0.16) var(--p));
     }
 
     .seeker::-webkit-slider-thumb {
@@ -1073,26 +669,6 @@
       width: 14px;
       height: 14px;
       margin-top: -5px;
-      border-radius: 50%;
-      background: #fff;
-      box-shadow: 0 0 10px var(--glow);
-      transition: transform .25s var(--spring);
-    }
-
-    .seeker:active::-webkit-slider-thumb {
-      transform: scale(1.45);
-    }
-
-    .seeker::-moz-range-track {
-      height: 4px;
-      border-radius: 99px;
-      background: linear-gradient(90deg, var(--accent) var(--p), rgba(255, 255, 255, 0.14) var(--p));
-    }
-
-    .seeker::-moz-range-thumb {
-      width: 14px;
-      height: 14px;
-      border: 0;
       border-radius: 50%;
       background: #fff;
     }
@@ -1103,14 +679,14 @@
       justify-content: space-between;
       font-size: 0.72rem;
       color: var(--muted);
-      margin-top: 4px;
+      margin-top: 3px;
     }
 
     .fp-controls {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .ctrl-btn {
@@ -1121,31 +697,20 @@
       display: grid;
       place-items: center;
       color: var(--muted);
-      position: relative;
     }
 
     .ctrl-btn.skip { color: var(--text); }
     .ctrl-btn.active-state { color: var(--accent); }
-    .ctrl-btn.active-state::after {
-      content: "";
-      position: absolute;
-      bottom: 2px;
-      width: 4px;
-      height: 4px;
-      border-radius: 50%;
-      background: var(--accent);
-    }
 
     .play-circle {
-      width: 66px;
-      height: 66px;
+      width: 62px;
+      height: 62px;
       border-radius: 50%;
       background: var(--accent);
       color: var(--ink);
       border: 0;
       display: grid;
       place-items: center;
-      box-shadow: 0 10px 28px var(--glow);
       cursor: pointer;
     }
 
@@ -1153,7 +718,6 @@
       display: flex;
       justify-content: center;
       gap: 8px;
-      padding-top: 4px;
       flex-wrap: wrap;
     }
 
@@ -1167,9 +731,6 @@
       font-size: 0.72rem;
       font-weight: 600;
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
     }
 
     .tool-chip.on {
@@ -1178,44 +739,29 @@
       color: var(--accent);
     }
 
-    /* Modals & Toast */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(5, 6, 10, 0.78);
-      backdrop-filter: blur(8px);
+      background: rgba(5, 6, 10, 0.82);
       z-index: 70;
-      display: flex;
+      display: none;
       align-items: center;
       justify-content: center;
       padding: 20px;
-      opacity: 0;
-      visibility: hidden;
-      transition: opacity .26s, visibility 0s .26s;
     }
 
-    .modal-backdrop.open {
-      opacity: 1;
-      visibility: visible;
-      transition: opacity .26s;
-    }
+    .modal-backdrop.open { display: flex; }
 
     .modal-card {
       width: 100%;
       max-width: 380px;
       background: var(--surface-2);
       border: 1px solid var(--border-hi);
-      border-radius: 18px;
-      padding: 20px;
+      border-radius: 16px;
+      padding: 18px;
       display: flex;
       flex-direction: column;
       gap: 12px;
-      transform: translateY(22px) scale(.94);
-      transition: transform .42s var(--spring);
-    }
-
-    .open .modal-card {
-      transform: none;
     }
 
     .modal-card input {
@@ -1223,86 +769,46 @@
       background: var(--bg);
       border: 1px solid var(--border-hi);
       color: var(--text);
-      padding: 12px 14px;
-      border-radius: 11px;
-      font-family: inherit;
+      padding: 11px 13px;
+      border-radius: 10px;
       user-select: text;
       outline: none;
-    }
-
-    .modal-card input:focus {
-      border-color: var(--accent);
     }
 
     .toast {
       font-family: 'JetBrains Mono', monospace;
       position: fixed;
-      top: calc(var(--safe-top) + 64px);
+      top: calc(var(--safe-top) + 60px);
       left: 50%;
-      transform: translate(-50%, -26px) scale(.92);
+      transform: translateX(-50%);
       background: var(--surface-2);
       border: 1px solid var(--accent);
       color: var(--text);
-      padding: 9px 15px;
+      padding: 8px 14px;
       border-radius: 10px;
-      font-size: 0.74rem;
-      font-weight: 600;
+      font-size: 0.73rem;
       z-index: 90;
-      opacity: 0;
-      pointer-events: none;
-      transition: transform .42s var(--spring), opacity .2s;
+      display: none;
     }
 
-    .toast.show {
-      opacity: 1;
-      transform: translate(-50%, 0);
-    }
+    .toast.show { display: block; }
 
-    @keyframes spin { to { rotate: 360deg; } }
     @keyframes eq { 50% { transform: scaleY(1); } }
-    @keyframes rise { from { opacity: 0; transform: translateY(15px); } }
-    @keyframes drop { from { opacity: 0; transform: translateY(-14px); } }
-    @keyframes pop { from { opacity: 0; transform: scale(.95); } }
-    @keyframes bounce { 0% { transform: translateY(4px) scale(.85); } 100% { transform: none; } }
-    @keyframes pulse { from { box-shadow: 0 0 0 0 rgba(251, 113, 133, 0.6); } to { box-shadow: 0 0 0 8px rgba(251, 113, 133, 0); } }
-    @keyframes shim { to { background-position: -300% 0; } }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: .01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: .01ms !important;
-      }
-    }
-
-    #ytPlayerLayer {
-      position: fixed;
-      bottom: 0;
-      right: 0;
-      width: 240px;
-      height: 240px;
-      opacity: 0.002;
-      pointer-events: none;
-      z-index: -1;
-      overflow: hidden;
-    }
   </style>
 </head>
 <body>
-
-  <canvas id="spaceCanvas"></canvas>
 
   <header>
     <div class="brand">
       <span class="eq"><i></i><i></i><i></i></span>
       <span>KovMusic</span>
-      <span class="brand-tag">v3.5</span>
+      <span class="brand-tag">v4.0</span>
     </div>
     <div class="header-actions">
-      <button class="icon-btn" onclick="openUrlModal()" aria-label="Tambah link MP3">
+      <button type="button" class="icon-btn" onclick="openUrlModal()" aria-label="Tambah link MP3">
         <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
       </button>
-      <button class="icon-btn" onclick="document.getElementById('fileInput').click()" aria-label="Impor lagu dari HP">
+      <button type="button" class="icon-btn" onclick="document.getElementById('fileInput').click()" aria-label="Impor lagu dari HP">
         <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
       </button>
       <input type="file" id="fileInput" accept="audio/*" multiple hidden onchange="handleFileImport(event)" />
@@ -1317,53 +823,56 @@
       <div class="track-title" id="miniTitle">Belum ada lagu</div>
       <div class="track-artist" id="miniArtist">Pilih lagu untuk memutar</div>
     </div>
-    <button class="icon-btn accent" aria-label="Putar atau jeda" onclick="event.stopPropagation(); togglePlay()">
+    <button type="button" class="icon-btn accent" aria-label="Putar atau jeda" onclick="event.stopPropagation(); togglePlay()">
       <svg class="i-play" width="17" height="17" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
       <svg class="i-pause" width="17" height="17" fill="currentColor" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zm6.5 0H17v14h-3.5z"/></svg>
     </button>
-    <button class="icon-btn" aria-label="Lagu berikutnya" onclick="event.stopPropagation(); nextTrack()">
+    <button type="button" class="icon-btn" aria-label="Lagu berikutnya" onclick="event.stopPropagation(); nextTrack()">
       <svg width="17" height="17" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
     </button>
     <div class="mini-progress"><div class="mini-progress-bar" id="miniProgressBar"></div></div>
   </div>
 
   <nav class="bottom-nav">
-    <i class="nav-ind"></i>
-    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">
+    <button type="button" class="nav-btn active" data-tab="home" onclick="switchTab('home')">
       <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Beranda</span>
     </button>
-    <button class="nav-btn" data-tab="search" onclick="switchTab('search')">
+    <button type="button" class="nav-btn" data-tab="search" onclick="switchTab('search')">
       <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Cari</span>
     </button>
-    <button class="nav-btn" data-tab="library" onclick="switchTab('library')">
+    <button type="button" class="nav-btn" data-tab="library" onclick="switchTab('library')">
       <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Offline</span>
     </button>
-    <button class="nav-btn" data-tab="playlists" onclick="switchTab('playlists')">
+    <button type="button" class="nav-btn" data-tab="playlists" onclick="switchTab('playlists')">
       <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>Playlist</span>
     </button>
   </nav>
 
   <div class="full-player" id="fullPlayer">
     <div class="fp-header">
-      <button class="icon-btn" aria-label="Tutup player" onclick="closeFullPlayer()">
+      <button type="button" class="icon-btn" aria-label="Tutup player" onclick="closeFullPlayer()">
         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
       </button>
-      <span class="fp-label" id="fpTelemetry">ORBIT // STANDBY</span>
-      <button class="icon-btn" onclick="openAddToPlaylistModal()" aria-label="Simpan ke playlist">
+      <span class="fp-label" id="fpTelemetry">ORBIT // BG-AUDIO READY</span>
+      <button type="button" class="icon-btn" onclick="openAddToPlaylistModal()" aria-label="Simpan ke playlist">
         <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
     </div>
 
     <div class="fp-art-wrap" id="fpArtWrap">
-      <div class="orbital-stage">
-        <canvas id="visualizerCanvas" width="420" height="420"></canvas>
-        <div class="vinyl disc">
-          <div class="fp-art" id="fpArt">♫</div>
-        </div>
-      </div>
+      <div class="fp-art" id="fpArt">♫</div>
+      <div class="live-lyric-pill" id="liveLyricPill" onclick="toggleLyricsView()">♪ Ketuk untuk buka lirik karaoke</div>
     </div>
 
-    <div class="lyrics-box" id="lyricsBox"><div class="empty-state">Memuat lirik...</div></div>
+    <div class="lyrics-panel" id="lyricsPanel">
+      <form class="lyric-search-bar" onsubmit="event.preventDefault(); manualLyricSearch()">
+        <input type="text" id="manualLyricInput" placeholder="Cari lirik manual (judul / artis)..." />
+        <button type="submit">Cari Lirik</button>
+      </form>
+      <div class="lyrics-box" id="lyricsBox">
+        <div class="empty-state">Memuat lirik...</div>
+      </div>
+    </div>
 
     <div class="fp-meta">
       <div class="fp-title" id="fpTitle">Judul Lagu</div>
@@ -1371,37 +880,33 @@
     </div>
 
     <div class="seeker-wrap">
-      <input type="range" class="seeker" id="seeker" min="0" max="100" step="0.1" value="0" aria-label="Posisi lagu" oninput="seekAudio(this.value)" />
+      <input type="range" class="seeker" id="seeker" min="0" max="100" step="0.2" value="0" aria-label="Posisi lagu" oninput="seekAudio(this.value)" />
       <div class="time-row"><span id="currentTime">00:00</span><span id="totalTime">00:00</span></div>
     </div>
 
     <div class="fp-controls">
-      <button class="ctrl-btn" id="shuffleBtn" onclick="toggleShuffle()" aria-label="Acak">
+      <button type="button" class="ctrl-btn" id="shuffleBtn" onclick="toggleShuffle()" aria-label="Acak">
         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
       </button>
-      <button class="ctrl-btn skip" aria-label="Sebelumnya" onclick="prevTrack()">
+      <button type="button" class="ctrl-btn skip" aria-label="Sebelumnya" onclick="prevTrack()">
         <svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
       </button>
-      <button class="play-circle" aria-label="Putar atau jeda" onclick="togglePlay()">
+      <button type="button" class="play-circle" aria-label="Putar atau jeda" onclick="togglePlay()">
         <svg class="i-play" width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
         <svg class="i-pause" width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zm6.5 0H17v14h-3.5z"/></svg>
       </button>
-      <button class="ctrl-btn skip" aria-label="Berikutnya" onclick="nextTrack()">
+      <button type="button" class="ctrl-btn skip" aria-label="Berikutnya" onclick="nextTrack()">
         <svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
       </button>
-      <button class="ctrl-btn" id="repeatBtn" onclick="cycleRepeat()" aria-label="Ulangi">
+      <button type="button" class="ctrl-btn" id="repeatBtn" onclick="cycleRepeat()" aria-label="Ulangi">
         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
       </button>
     </div>
 
     <div class="fp-tools">
-      <button class="tool-chip" id="lyricsToggleBtn" onclick="toggleLyricsView()">
-        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Lirik
-      </button>
-      <button class="tool-chip" id="sleepBtn" onclick="cycleSleepTimer()">Timer: off</button>
-      <button class="tool-chip" onclick="saveCurrentStreamOffline()">
-        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Simpan offline
-      </button>
+      <button type="button" class="tool-chip" id="lyricsToggleBtn" onclick="toggleLyricsView()">Lirik Karaoke</button>
+      <button type="button" class="tool-chip" id="sleepBtn" onclick="cycleSleepTimer()">Timer: off</button>
+      <button type="button" class="tool-chip" onclick="saveCurrentStreamOffline()">Simpan offline</button>
     </div>
   </div>
 
@@ -1410,61 +915,26 @@
   </div>
 
   <div class="toast" id="toast" role="status"></div>
-  <div id="ytPlayerLayer"><div id="ytPlayerMount"></div></div>
-  <audio id="audioPlayer" preload="auto"></audio>
+  <audio id="audioPlayer" preload="auto" playsinline></audio>
 
   <script>
     const audio = document.getElementById('audioPlayer');
     let audiusHost = 'https://discoveryprovider.audius.co';
     let db = null;
     let activeObjectUrl = null;
-    let suggestTimer = null;
-
-    // Tiny valid silent WAV used solely to unlock <audio> synchronously inside a user tap gesture
-    const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
-    let audioUnlocked = false;
-
-    // --- DUAL ENGINE STATE (Background HTML5 <audio> Primary + YouTube IFrame Safety Net) ---
-    let ytPlayer = null;
-    let ytReady = false;
-    let pendingYtVideoId = null;
-    let activeEngine = 'none'; // 'audio' | 'youtube' | 'none'
-    let ytProgressTimer = null;
-    let ytRetriedIds = new Set();
-    let playbackStallGuard = null;
-    let lastCheckedTime = -1;
-    let stallStrikes = 0;
-
-    const PIPED_NODES = [
-      'https://pipedapi.kavin.rocks',
-      'https://api.piped.private.coffee',
-      'https://pipedapi.adminforge.de',
-      'https://pipedapi.ducks.party'
-    ];
-
-    const INVIDIOUS_NODES = [
-      'https://inv.nadeko.net',
-      'https://invidious.nerdvpn.de',
-      'https://iv.datura.network',
-      'https://invidious.private.coffee',
-      'https://yt.artemislena.eu'
-    ];
-
-    const SAAVN_NODES = [
-      'https://saavn.dev',
-      'https://jiosaavn-api-privatecvc2.vercel.app',
-      'https://saavn.sumit.co'
-    ];
+    let activeFetchController = null;
+    let lastTapTime = 0;
+    let lastActiveLyricIdx = -1;
+    let userScrollingLyrics = false;
+    let userScrollTimer = null;
 
     const QUICK_GENRES = [
-      { label: 'dj-tiktok', query: 'DJ TikTok Viral Full Bass' },
-      { label: 'jedag-jedug', query: 'DJ Jedag Jedug Breakbeat' },
-      { label: 'jawa-koplo', query: 'Gilga Sahid Denny Caknan Koplo' },
       { label: 'galau-indo', query: 'Bernadya Hindia Tulus' },
-      { label: 'slowed-reverb', query: 'slowed reverb viral' },
+      { label: 'jawa-koplo', query: 'Gilga Sahid Denny Caknan' },
+      { label: 'dj-remix', query: 'DJ Remix Viral' },
       { label: 'phonk', query: 'brazilian phonk' },
-      { label: 'anime-ost', query: 'anime opening hits' },
-      { label: 'barat-hits', query: 'top pop hits 2026' }
+      { label: 'anime-ost', query: 'anime opening' },
+      { label: 'barat-hits', query: 'The Weeknd Bruno Mars' }
     ];
 
     const state = {
@@ -1475,165 +945,22 @@
       shuffle: false,
       repeat: 'all',
       localTracks: [],
-      djFeed: [],
       indoHits: [],
       trendingTracks: [],
-      discoverTracks: [],
       searchResults: [],
-      filteredResults: [],
-      searchFilter: 'all',
       searchQuery: '',
-      suggestions: [],
-      resolvedLyricMatch: null,
       isSearching: false,
-      recentSearches: JSON.parse(localStorage.getItem('kovmusic_recent_searches') || '[]'),
       playlists: JSON.parse(localStorage.getItem('kovmusic_playlists') || '[]'),
       lyricsOpen: false,
-      fresh: true,
       parsedLyrics: [],
       sleepMinutes: 0,
       sleepTimeout: null,
       playToken: 0
     };
 
-    // Unlock HTML5 <audio> synchronously inside user tap so async stream URLs play & survive backgrounding
-    function unlockHtmlAudioOnGesture() {
-      if (audioUnlocked) return;
-      try {
-        audio.src = SILENT_WAV;
-        const p = audio.play();
-        if (p && typeof p.then === 'function') {
-          p.then(() => {
-            audioUnlocked = true;
-          }).catch(() => {});
-        }
-      } catch (_) {}
-    }
-
-    // Keep background audio alive if browser/WebView tries to pause <audio> when leaving the app
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden && activeEngine === 'audio' && state.isPlaying && audio.paused && audio.src) {
-        audio.play().catch(() => {});
-      }
-    });
-
-    // --- 0. YOUTUBE IFRAME SAFETY NET (Used only if no background <audio> stream exists) ---
-    function loadYouTubeIframeAPI() {
-      if (window.YT && window.YT.Player) {
-        createYTPlayer();
-        return;
-      }
-      const tag = document.createElement('script');
-      tag.src = 'https://www.youtube.com/iframe_api';
-      tag.async = true;
-      document.head.appendChild(tag);
-    }
-
-    window.onYouTubeIframeAPIReady = function () {
-      createYTPlayer();
-    };
-
-    function createYTPlayer() {
-      if (ytPlayer) return;
-      ytPlayer = new YT.Player('ytPlayerMount', {
-        width: '240',
-        height: '240',
-        playerVars: {
-          autoplay: 1,
-          controls: 0,
-          disablekb: 1,
-          fs: 0,
-          iv_load_policy: 3,
-          modestbranding: 1,
-          playsinline: 1,
-          rel: 0
-        },
-        events: {
-          onReady: () => {
-            ytReady = true;
-            if (pendingYtVideoId && activeEngine === 'youtube') {
-              const vid = pendingYtVideoId;
-              pendingYtVideoId = null;
-              ytPlayer.loadVideoById({ videoId: vid, startSeconds: 0 });
-              ytPlayer.unMute();
-              ytPlayer.setVolume(100);
-              ytPlayer.playVideo();
-            }
-          },
-          onStateChange: (e) => {
-            if (activeEngine !== 'youtube') return;
-            if (e.data === YT.PlayerState.PLAYING) {
-              state.isPlaying = true;
-              document.body.classList.add('is-playing');
-              document.getElementById('fpTelemetry').textContent = 'ORBIT // FOREGROUND STREAM';
-              updatePlayerUI();
-            } else if (e.data === YT.PlayerState.BUFFERING) {
-              document.getElementById('fpTelemetry').textContent = 'ORBIT // BUFFERING...';
-            } else if (e.data === YT.PlayerState.PAUSED) {
-              state.isPlaying = false;
-              document.body.classList.remove('is-playing');
-              updatePlayerUI();
-            } else if (e.data === YT.PlayerState.ENDED) {
-              if (state.repeat === 'one') {
-                ytPlayer.seekTo(0, true);
-                ytPlayer.playVideo();
-              } else {
-                nextTrack();
-              }
-            }
-          },
-          onError: async () => {
-            if (activeEngine !== 'youtube') return;
-            const track = state.queue[state.currentIndex];
-            if (!track) return;
-            await recoverBlockedYouTubeTrack(track, state.playToken);
-          }
-        }
-      });
-    }
-
-    function startYtProgressLoop() {
-      clearInterval(ytProgressTimer);
-      ytProgressTimer = setInterval(() => {
-        if (activeEngine !== 'youtube' || !ytReady || !ytPlayer || typeof ytPlayer.getCurrentTime !== 'function') return;
-        const dur = ytPlayer.getDuration() || 0;
-        const cur = ytPlayer.getCurrentTime() || 0;
-        if (dur > 0) {
-          const pct = Math.min(100, (cur / dur) * 100);
-          const sk = document.getElementById('seeker');
-          if (sk) {
-            sk.value = pct;
-            sk.style.setProperty('--p', pct + '%');
-          }
-          const miniBar = document.getElementById('miniProgressBar');
-          if (miniBar) miniBar.style.width = pct + '%';
-          document.getElementById('currentTime').textContent = formatTime(cur);
-          document.getElementById('totalTime').textContent = formatTime(dur);
-          syncLyricsHighlight(cur);
-        }
-      }, 250);
-    }
-
-    function stopYtPlayer() {
-      clearInterval(ytProgressTimer);
-      pendingYtVideoId = null;
-      if (ytReady && ytPlayer && typeof ytPlayer.stopVideo === 'function') {
-        try { ytPlayer.stopVideo(); } catch (_) {}
-      }
-    }
-
-    function stopHtmlAudio() {
-      clearInterval(playbackStallGuard);
-      audio.onerror = null;
-      audio.onloadedmetadata = null;
-      try {
-        audio.pause();
-      } catch (_) {}
-    }
-
-    // --- 1. INDEXEDDB OFFLINE STORAGE ---
+    // --- 1. INDEXEDDB OFFLINE ---
     function initDB() {
-      return new Promise((resolve, reject) => {
+      return new Promise((resolve) => {
         const req = indexedDB.open('KovMusicDB', 1);
         req.onupgradeneeded = (e) => {
           const database = e.target.result;
@@ -1645,7 +972,7 @@
           db = e.target.result;
           loadLocalTracks().then(resolve);
         };
-        req.onerror = () => reject(req.error);
+        req.onerror = () => resolve([]);
       });
     }
 
@@ -1653,13 +980,13 @@
       return new Promise((resolve) => {
         if (!db) return resolve([]);
         const tx = db.transaction('tracks', 'readonly');
-        const store = tx.objectStore('tracks');
-        const req = store.getAll();
+        const req = tx.objectStore('tracks').getAll();
         req.onsuccess = () => {
           state.localTracks = req.result || [];
           render();
           resolve(state.localTracks);
         };
+        req.onerror = () => resolve([]);
       });
     }
 
@@ -1677,7 +1004,7 @@
       const tx = db.transaction('tracks', 'readwrite');
       tx.objectStore('tracks').delete(id);
       tx.oncomplete = () => {
-        showToast('Lagu dihapus dari memori offline');
+        showToast('Lagu offline dihapus');
         loadLocalTracks();
       };
     }
@@ -1689,284 +1016,111 @@
       for (const file of files) {
         const cleanName = file.name.replace(/\.[^/.]+$/, '');
         const parts = cleanName.split(' - ');
-        const artist = parts.length > 1 ? parts[0].trim() : 'Lagu Lokal';
-        const title = parts.length > 1 ? parts.slice(1).join(' - ').trim() : cleanName;
-
         await saveTrackRecord({
-          id: 'local_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-          title,
-          artist,
+          id: 'local_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          title: parts.length > 1 ? parts.slice(1).join(' - ').trim() : cleanName,
+          artist: parts.length > 1 ? parts[0].trim() : 'Lagu Lokal',
           cover: '',
           isLocal: true,
           source: 'LOCAL',
-          blob: file,
-          addedAt: Date.now()
+          blob: file
         });
       }
       event.target.value = '';
-      showToast(`${files.length} lagu tersimpan permanen!`);
+      showToast(`${files.length} lagu tersimpan!`);
       switchTab('library');
     }
 
-    // --- 2. MULTI-SOURCE SEARCH ENGINE (Server YT + Saavn + Audius + Piped/Inv + iTunes) ---
+    // --- 2. ZERO-KEY MULTI-API SEARCH ENGINE ---
     async function resolveAudiusHost() {
       try {
         const res = await fetch('https://api.audius.co');
         const json = await res.json();
-        if (json.data && json.data.length) {
-          audiusHost = json.data[Math.floor(Math.random() * Math.min(4, json.data.length))];
-        }
+        if (json.data && json.data.length) audiusHost = json.data[0];
       } catch (_) {}
     }
 
-    async function fetchInitialCatalogs() {
-      const djQueries = ['DJ TikTok Viral Full Bass', 'DJ Remix Viral 2026', 'DJ Breakbeat Jedag Jedug'];
-      const indoQueries = ['Gilga Sahid', 'Denny Caknan', 'Bernadya', 'Hindia', 'NDX AKA'];
-      const djPick = djQueries[Math.floor(Math.random() * djQueries.length)];
-      const indoPick = indoQueries[Math.floor(Math.random() * indoQueries.length)];
+    // Deezer JSONP: 100% Anti-CORS, Zero API Key, Super Fast
+    function searchDeezerJsonp(query, limit = 12) {
+      return new Promise((resolve) => {
+        const cbName = 'dz_cb_' + Date.now() + '_' + Math.floor(Math.random() * 9999);
+        const script = document.createElement('script');
+        const timer = setTimeout(() => {
+          cleanup();
+          resolve([]);
+        }, 2800);
 
-      const [djYt, indoYt, indoSaavn, audTrend, audUnder] = await Promise.allSettled([
-        searchYouTubeHybrid(djPick, 10),
-        searchYouTubeHybrid(indoPick + ' audio', 8),
-        searchSaavnTracks(indoPick, 8),
-        fetch(`${audiusHost}/v1/tracks/trending?limit=12&app_name=KovMusic`).then(r => r.json()).then(j => (j.data || []).map(mapAudiusTrack)),
-        fetch(`${audiusHost}/v1/tracks/underground?limit=10&app_name=KovMusic`).then(r => r.json()).then(j => (j.data || []).map(mapAudiusTrack))
-      ]);
-
-      state.djFeed = djYt.status === 'fulfilled' && djYt.value.length ? djYt.value : [];
-      const indoFullYt = indoYt.status === 'fulfilled' ? indoYt.value : [];
-      const indoFullSvn = indoSaavn.status === 'fulfilled' ? indoSaavn.value : [];
-      state.indoHits = [...indoFullSvn, ...indoFullYt];
-      if (!state.indoHits.length) {
-        state.indoHits = await searchItunesTracks(indoPick, 8);
-      }
-
-      state.trendingTracks = audTrend.status === 'fulfilled' ? audTrend.value : [];
-      const underList = audUnder.status === 'fulfilled' ? audUnder.value : [];
-
-      state.discoverTracks = interleaveMulti([state.indoHits, state.djFeed, underList, state.trendingTracks]).slice(0, 28);
-      state.fresh = true;
-      render();
-    }
-
-    function interleaveMulti(lists) {
-      const out = [];
-      const max = Math.max(...lists.map(l => l.length), 0);
-      for (let i = 0; i < max; i++) {
-        for (const list of lists) {
-          if (list[i]) out.push(list[i]);
+        function cleanup() {
+          clearTimeout(timer);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
         }
-      }
-      return out;
-    }
 
-    function handleSearchInput(val) {
-      state.searchQuery = val;
-      const clearBtn = document.getElementById('clearSearchBtn');
-      if (clearBtn) clearBtn.style.display = val ? 'grid' : 'none';
-
-      clearTimeout(suggestTimer);
-      if (!val.trim()) {
-        state.suggestions = [];
-        updateSuggestBox();
-        return;
-      }
-
-      suggestTimer = setTimeout(() => {
-        fetchYoutubeSuggestions(val.trim());
-      }, 200);
-    }
-
-    function fetchYoutubeSuggestions(q) {
-      const cbName = '__ytSug_' + Date.now();
-      const script = document.createElement('script');
-      const cleanup = () => {
-        delete window[cbName];
-        if (script.parentNode) script.parentNode.removeChild(script);
-      };
-
-      const timer = setTimeout(cleanup, 3000);
-      window[cbName] = (data) => {
-        clearTimeout(timer);
-        cleanup();
-        if (Array.isArray(data) && Array.isArray(data[1])) {
-          state.suggestions = data[1]
-            .map(item => typeof item === 'string' ? item : (Array.isArray(item) ? String(item[0] || '') : ''))
-            .filter(Boolean)
-            .slice(0, 6);
-          updateSuggestBox();
-        }
-      };
-
-      script.src = `https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&q=${encodeURIComponent(q)}&callback=${cbName}`;
-      script.onerror = () => {
-        clearTimeout(timer);
-        cleanup();
-      };
-      document.body.appendChild(script);
-    }
-
-    function updateSuggestBox() {
-      const box = document.getElementById('suggestBox');
-      if (!box) return;
-      if (!state.suggestions.length || !state.searchQuery.trim()) {
-        box.classList.remove('open');
-        box.innerHTML = '';
-        return;
-      }
-      box.innerHTML = state.suggestions.map(s => `
-        <button type="button" class="suggest-item" onclick="selectSuggestion('${escapeHtml(s).replace(/'/g, "\\'")}')">
-          <span class="suggest-icon">↗</span>
-          <span>${escapeHtml(s)}</span>
-        </button>
-      `).join('');
-      box.classList.add('open');
-    }
-
-    function selectSuggestion(text) {
-      state.suggestions = [];
-      updateSuggestBox();
-      searchOnlineTracks(text);
-    }
-
-    async function resolveSongFromLyric(query) {
-      try {
-        const res = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(query)}`);
-        const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
-          const best = data[0];
-          if (best.trackName && best.artistName) {
-            return { title: best.trackName, artist: best.artistName };
-          }
-        }
-      } catch (_) {}
-      return null;
-    }
-
-    function mapYtSearchItem(vid, title, author, thumb) {
-      const cleanTitle = title || 'Untitled';
-      const isRemix = /dj|remix|jedag|jedug|koplo|slowed|reverb|mashup|bootleg|breakbeat|tiktok/i.test(cleanTitle);
-      return {
-        id: 'yt_' + vid,
-        videoId: vid,
-        title: cleanTitle,
-        artist: (author || 'YouTube Audio').replace(' - Topic', ''),
-        cover: thumb || `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
-        url: `/api/stream?v=${vid}`,
-        source: isRemix ? 'REMIX' : 'FULL',
-        isRemix,
-        isLocal: false
-      };
-    }
-
-    async function fetchServerYouTubeSearch(query, limit) {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 3500);
-      const res = await fetch(`/api/stream?q=${encodeURIComponent(query)}`, { signal: ctrl.signal });
-      clearTimeout(timer);
-      if (!res.ok) throw new Error('Server YT search HTTP ' + res.status);
-      const json = await res.json();
-      const items = json.items || [];
-      if (!items.length) throw new Error('Empty server YT search');
-      return items.slice(0, limit).map(it => mapYtSearchItem(it.videoId, it.title, it.author, it.thumbnail));
-    }
-
-    async function searchYouTubeHybrid(query, limit = 16) {
-      const searchTasks = [
-        fetchServerYouTubeSearch(query, limit),
-        ...PIPED_NODES.slice(0, 3).map(node => fetchPipedSearchNode(node, query, limit)),
-        ...INVIDIOUS_NODES.slice(0, 3).map(node => fetchInvidiousSearchNode(node, query, limit))
-      ];
-      try {
-        return await Promise.any(searchTasks);
-      } catch (_) {
-        return [];
-      }
-    }
-
-    async function fetchPipedSearchNode(node, query, limit) {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 3500);
-      const res = await fetch(`${node}/search?q=${encodeURIComponent(query)}&filter=all`, { signal: ctrl.signal });
-      clearTimeout(timer);
-      if (!res.ok) throw new Error('Piped HTTP ' + res.status);
-      const json = await res.json();
-      const items = (json.items || []).filter(it =>
-        (it.type === 'stream' || !it.type) &&
-        it.url && it.url.includes('v=') &&
-        (!it.duration || (it.duration >= 35 && it.duration <= 1800))
-      );
-      if (!items.length) throw new Error('Empty Piped');
-      return items.slice(0, limit).map(it => {
-        const vid = new URLSearchParams(it.url.split('?')[1]).get('v');
-        return mapYtSearchItem(vid, it.title, it.uploaderName, it.thumbnail);
-      });
-    }
-
-    async function fetchInvidiousSearchNode(node, query, limit) {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 3500);
-      const res = await fetch(`${node}/api/v1/search?q=${encodeURIComponent(query)}&type=video`, { signal: ctrl.signal });
-      clearTimeout(timer);
-      if (!res.ok) throw new Error('Inv HTTP ' + res.status);
-      const items = await res.json();
-      const valid = (Array.isArray(items) ? items : []).filter(it =>
-        it.videoId && (!it.lengthSeconds || (it.lengthSeconds >= 35 && it.lengthSeconds <= 1800))
-      );
-      if (!valid.length) throw new Error('Empty Inv');
-      return valid.slice(0, limit).map(it => mapYtSearchItem(it.videoId, it.title, it.author, null));
-    }
-
-    async function searchSaavnTracks(query, limit = 12) {
-      const tasks = SAAVN_NODES.map(async (node) => {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 2800);
-        const res = await fetch(`${node}/api/search/songs?query=${encodeURIComponent(query)}&limit=${limit}`, { signal: ctrl.signal });
-        clearTimeout(timer);
-        if (!res.ok) throw new Error('Saavn HTTP ' + res.status);
-        const json = await res.json();
-        const list = json?.data?.results || [];
-        if (!list.length) throw new Error('Empty Saavn');
-        return list.map(item => {
-          const imgs = item.image || [];
-          const dls = item.downloadUrl || [];
-          const bestImg = imgs[imgs.length - 1]?.url || '';
-          const bestDl = dls[dls.length - 1]?.url || '';
-          const artist = (item.artists?.primary || []).map(a => a.name).join(', ') || 'Unknown';
-          const title = (item.name || 'Untitled').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
-          const isRemix = /dj|remix|slowed|reverb|mashup/i.test(title);
-          return bestDl ? {
-            id: 'svn_' + item.id,
-            title,
-            artist,
-            cover: bestImg,
-            url: bestDl,
-            source: '320K',
-            isRemix,
+        window[cbName] = (json) => {
+          cleanup();
+          const list = json?.data || [];
+          resolve(list.filter(t => t.preview).map(t => ({
+            id: 'dz_' + t.id,
+            title: t.title || 'Untitled',
+            artist: t.artist?.name || 'Unknown',
+            cover: t.album?.cover_big || t.album?.cover_medium || '',
+            url: t.preview,
+            source: 'DEEZER',
             isLocal: false
-          } : null;
-        }).filter(Boolean);
+          })));
+        };
+
+        script.src = `https://api.deezer.com/search?q=${encodeURIComponent(query)}&limit=${limit}&output=jsonp&callback=${cbName}`;
+        script.onerror = () => { cleanup(); resolve([]); };
+        document.body.appendChild(script);
       });
-      try {
-        return await Promise.any(tasks);
-      } catch (_) {
-        return [];
-      }
     }
 
-    async function searchItunesTracks(query, limit = 10) {
-      try {
-        const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&country=ID&media=music&limit=${limit}`);
-        const json = await res.json();
-        return (json.results || []).filter(r => r.previewUrl).map(mapItunesTrack);
-      } catch (_) {
-        return [];
+    async function searchSaavnTracks(query, limit = 10, signal) {
+      const endpoints = [
+        `https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(query)}&limit=${limit}`,
+        `https://jiosaavn-api-privatecvc2.vercel.app/search/songs?query=${encodeURIComponent(query)}&limit=${limit}`
+      ];
+      for (const ep of endpoints) {
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 2400);
+          if (signal) signal.addEventListener('abort', () => ctrl.abort(), { once: true });
+          const res = await fetch(ep, { signal: ctrl.signal });
+          clearTimeout(timer);
+          if (!res.ok) continue;
+          const json = await res.json();
+          const list = json?.data?.results || [];
+          if (!list.length) continue;
+          return list.map(item => {
+            const imgs = item.image || [];
+            const dls = item.downloadUrl || [];
+            const bestImg = imgs[imgs.length - 1]?.url || imgs[imgs.length - 1]?.link || '';
+            const bestDl = dls[dls.length - 1]?.url || dls[dls.length - 1]?.link || '';
+            const artist = (item.artists?.primary || []).map(a => a.name).join(', ') || item.primaryArtists || 'Unknown';
+            const title = (item.name || item.title || 'Untitled').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+            return bestDl ? {
+              id: 'svn_' + item.id,
+              title,
+              artist,
+              cover: bestImg,
+              url: bestDl,
+              source: '320K',
+              isLocal: false
+            } : null;
+          }).filter(Boolean);
+        } catch (_) {}
       }
+      return [];
     }
 
-    async function searchAudiusTracks(query, limit = 12) {
+    async function searchAudiusTracks(query, limit = 10, signal) {
       try {
-        const res = await fetch(`${audiusHost}/v1/tracks/search?query=${encodeURIComponent(query)}&limit=${limit}&app_name=KovMusic`);
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 2500);
+        if (signal) signal.addEventListener('abort', () => ctrl.abort(), { once: true });
+        const res = await fetch(`${audiusHost}/v1/tracks/search?query=${encodeURIComponent(query)}&limit=${limit}&app_name=KovMusic`, { signal: ctrl.signal });
+        clearTimeout(timer);
         const json = await res.json();
         return (json.data || []).map(mapAudiusTrack);
       } catch (_) {
@@ -1974,348 +1128,109 @@
       }
     }
 
-    function clearSearchQuery() {
-      state.searchQuery = '';
-      state.searchResults = [];
-      state.filteredResults = [];
-      state.suggestions = [];
-      state.resolvedLyricMatch = null;
-      state.isSearching = false;
-      state.fresh = true;
-      render();
-    }
-
-    function setSearchFilter(filter) {
-      state.searchFilter = filter;
-      applySearchFilter();
-      render();
-    }
-
-    function applySearchFilter() {
-      const f = state.searchFilter;
-      if (f === 'all') {
-        state.filteredResults = [...state.searchResults];
-      } else if (f === 'full') {
-        state.filteredResults = state.searchResults.filter(t => t.source === 'FULL' || t.source === '320K' || t.source === 'REMIX');
-      } else if (f === 'remix') {
-        state.filteredResults = state.searchResults.filter(t => t.isRemix);
-      } else if (f === 'catalog') {
-        state.filteredResults = state.searchResults.filter(t => t.source === '30S' || t.source === '320K');
-      }
-    }
-
-    function recordRecentSearch(q) {
-      const clean = q.trim();
-      if (!clean) return;
-      state.recentSearches = [clean, ...state.recentSearches.filter(item => item.toLowerCase() !== clean.toLowerCase())].slice(0, 6);
-      localStorage.setItem('kovmusic_recent_searches', JSON.stringify(state.recentSearches));
-    }
-
-    async function searchOnlineTracks(query) {
-      const clean = query.trim();
-      if (!clean) {
-        clearSearchQuery();
-        return;
-      }
-      state.searchQuery = clean;
-      state.suggestions = [];
-      state.resolvedLyricMatch = null;
-      state.searchFilter = 'all';
-      state.isSearching = true;
-      recordRecentSearch(clean);
-      render();
-
+    async function searchServerYouTube(query, signal) {
       try {
-        const [saavnRes, ytRes, audiusRes, itunesRes, lyricMatch] = await Promise.all([
-          searchSaavnTracks(clean, 10),
-          searchYouTubeHybrid(clean, 16),
-          searchAudiusTracks(clean, 10),
-          searchItunesTracks(clean, 8),
-          clean.split(/\s+/).length >= 3 ? resolveSongFromLyric(clean) : Promise.resolve(null)
-        ]);
-
-        // Interleave Saavn 320K + Audius + YT so background-ready tracks appear right at the top
-        const fullTracks = interleaveMulti([saavnRes, ytRes, audiusRes]);
-        let combined = fullTracks.length >= 3 ? [...fullTracks, ...itunesRes.slice(0, 3)] : [...fullTracks, ...itunesRes];
-
-        if (lyricMatch && fullTracks.length < 3) {
-          state.resolvedLyricMatch = lyricMatch;
-          const resolvedQuery = `${lyricMatch.title} ${lyricMatch.artist}`;
-          const [svn2, yt2] = await Promise.all([
-            searchSaavnTracks(resolvedQuery, 6),
-            searchYouTubeHybrid(resolvedQuery, 10)
-          ]);
-          combined = [...svn2, ...yt2, ...combined];
-        }
-
-        const seen = new Set();
-        state.searchResults = combined.filter(item => {
-          const key = `${item.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 24)}_${item.source}`;
-          if (seen.has(key)) return false;
-          seen.add(key);
-          return true;
-        });
-        applySearchFilter();
-      } catch (err) {
-        showToast('Gagal mencari lagu. Cek koneksi internet.');
-      } finally {
-        state.isSearching = false;
-        state.fresh = true;
-        render();
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 3200);
+        if (signal) signal.addEventListener('abort', () => ctrl.abort(), { once: true });
+        const res = await fetch(`/api/stream?q=${encodeURIComponent(query)}`, { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (!res.ok) return [];
+        const json = await res.json();
+        return (json.items || []).slice(0, 10).map(it => ({
+          id: 'yt_' + it.videoId,
+          videoId: it.videoId,
+          title: it.title || 'Untitled',
+          artist: it.author || 'YouTube Audio',
+          cover: it.thumbnail || '',
+          url: `/api/stream?v=${it.videoId}`,
+          source: 'YT-FULL',
+          isLocal: false
+        }));
+      } catch (_) {
+        return [];
       }
     }
 
     function mapAudiusTrack(t) {
-      const title = t.title || 'Untitled';
-      const isRemix = /dj|remix|phonk|slowed|reverb|mashup|bootleg|edit/i.test(title);
       return {
         id: 'aud_' + t.id,
-        title,
+        title: t.title || 'Untitled',
         artist: t.user?.name || 'Unknown Artist',
         cover: t.artwork?.['480x480'] || t.artwork?.['150x150'] || '',
         url: `${audiusHost}/v1/tracks/${t.id}/stream?app_name=KovMusic`,
         source: 'FULL',
-        isRemix,
         isLocal: false
       };
     }
 
-    function mapItunesTrack(r) {
-      const title = r.trackName || 'Untitled';
-      const isRemix = /dj|remix|koplo|slowed|reverb/i.test(title);
-      return {
-        id: 'itn_' + r.trackId,
-        title,
-        artist: r.artistName || 'Unknown Artist',
-        cover: (r.artworkUrl100 || '').replace('100x100bb', '480x480bb'),
-        url: r.previewUrl,
-        source: '30S',
-        isRemix,
-        isLocal: false
-      };
-    }
-
-    async function saveCurrentStreamOffline() {
-      const track = state.queue[state.currentIndex];
-      if (!track) return;
-      if (track.isLocal) {
-        showToast('Lagu ini sudah tersimpan di Offline!');
-        return;
-      }
-      const targetUrl = (activeEngine === 'audio' && track.url) ? track.url : (track.videoId ? `/api/stream?v=${track.videoId}` : track.url);
-      if (!targetUrl) {
-        showToast('Putar lagu dulu sampai stream siap');
-        return;
-      }
-      showToast('Mengunduh full audio ke penyimpanan offline...');
-      try {
-        const res = await fetch(targetUrl);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const blob = await res.blob();
-        await saveTrackRecord({
-          id: 'offline_' + Date.now(),
-          title: track.title,
-          artist: track.artist,
-          cover: track.cover,
-          source: 'LOCAL',
-          isLocal: true,
-          blob,
-          addedAt: Date.now()
-        });
-        showToast('Berhasil disimpan full audio ke tab Offline!');
-      } catch (e) {
-        showToast('Gagal mengunduh stream saat ini');
-      }
-    }
-
-    // --- 3. BACKGROUND-FIRST DUAL-ENGINE PLAYER ---
-    function playFromList(list, index) {
-      unlockHtmlAudioOnGesture();
-      state.queue = [...list];
-      state.currentIndex = index;
-      loadAndPlayCurrent();
-    }
-
-    function resetProgressDisplay() {
-      const sk = document.getElementById('seeker');
-      if (sk) {
-        sk.value = 0;
-        sk.style.setProperty('--p', '0%');
-      }
-      const miniBar = document.getElementById('miniProgressBar');
-      if (miniBar) miniBar.style.width = '0%';
-      const curEl = document.getElementById('currentTime');
-      const totEl = document.getElementById('totalTime');
-      if (curEl) curEl.textContent = '00:00';
-      if (totEl) totEl.textContent = '--:--';
-    }
-
-    function cleanQueryForMatch(title, artist) {
-      const cleanT = String(title || '')
-        .replace(/\(.*?\)|\[.*?\]|\|.*/g, '')
-        .replace(/official|video|mv|hd|4k|lyrics|lirik|audio/gi, '')
-        .trim();
-      const cleanA = String(artist || '').replace(/YouTube Audio/gi, '').trim();
-      return `${cleanT} ${cleanA}`.trim();
-    }
-
-    async function resolveBackgroundAudioForTrack(track) {
-      const q = cleanQueryForMatch(track.title, track.artist);
-      const isDjOrRemix = /dj|remix|jedag|jedug|koplo|slowed|reverb|mashup|breakbeat|tiktok|phonk/i.test(track.title);
-
-      const candidates = [];
-
-      // 1. Direct CDN match (Saavn 320K / Audius FULL) — skip for niche TikTok remixes unless exact title matches
-      if (!isDjOrRemix && q.length >= 3) {
-        candidates.push(
-          searchSaavnTracks(q, 3).then(list => {
-            if (!list.length) throw new Error('No Saavn');
-            return { url: list[0].url, source: '320K' };
-          })
-        );
-        candidates.push(
-          searchAudiusTracks(q, 3).then(list => {
-            if (!list.length) throw new Error('No Audius');
-            return { url: list[0].url, source: 'FULL' };
-          })
-        );
-      }
-
-      // 2. Server-resolved direct Invidious/Piped proxy stream (works for ALL YouTube & DJ Remix tracks!)
-      if (track.videoId) {
-        candidates.push(
-          fetch(`/api/stream?resolve=${encodeURIComponent(track.videoId)}`)
-            .then(r => r.json())
-            .then(j => {
-              if (!j.url) throw new Error('No resolved proxy');
-              return { url: j.url, source: track.isRemix ? 'REMIX' : 'FULL' };
-            })
-        );
-
-        // 3. Direct client-side Invidious proxy stream
-        for (const inv of INVIDIOUS_NODES.slice(0, 3)) {
-          const proxyDirect = `${inv}/latest_version?id=${track.videoId}&itag=140&local=true`;
-          candidates.push(
-            fetch(proxyDirect, { headers: { Range: 'bytes=0-32767' } }).then(r => {
-              const ct = (r.headers.get('content-type') || '').toLowerCase();
-              if ((r.ok || r.status === 206) && !ct.includes('html') && !ct.includes('json')) {
-                return { url: proxyDirect, source: track.isRemix ? 'REMIX' : 'FULL' };
-              }
-              throw new Error('Inv direct fail');
-            })
-          );
-        }
-
-        // 4. Vercel /api/stream proxy fallback
-        const vercelProxy = `/api/stream?v=${encodeURIComponent(track.videoId)}`;
-        candidates.push(
-          fetch(vercelProxy, { headers: { Range: 'bytes=0-32767' } }).then(r => {
-            const ct = (r.headers.get('content-type') || '').toLowerCase();
-            if ((r.ok || r.status === 206) && !ct.includes('html') && !ct.includes('json')) {
-              return { url: vercelProxy, source: track.isRemix ? 'REMIX' : 'FULL' };
-            }
-            throw new Error('Vercel proxy fail');
-          })
-        );
-      }
-
-      // Strict 3.2-second race budget so playback always starts fast
-      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('BG race timeout')), 3200));
-      return Promise.race([Promise.any(candidates), timeoutPromise]);
-    }
-
-    function startPlaybackStallGuard(track, playToken) {
-      clearInterval(playbackStallGuard);
-      lastCheckedTime = -1;
-      stallStrikes = 0;
-
-      playbackStallGuard = setInterval(() => {
-        if (state.playToken !== playToken || activeEngine !== 'audio') {
-          clearInterval(playbackStallGuard);
-          return;
-        }
-        if (!state.isPlaying || audio.paused || !audio.duration) {
-          stallStrikes = 0;
-          return;
-        }
-        if (Math.abs(audio.currentTime - lastCheckedTime) < 0.15) {
-          stallStrikes++;
-          if (stallStrikes >= 3 && track.videoId) {
-            stallStrikes = 0;
-            startYouTubeFallback(track, playToken);
-          }
-        } else {
-          stallStrikes = 0;
-        }
-        lastCheckedTime = audio.currentTime;
-      }, 2000);
-    }
-
-    function startYouTubeFallback(track, playToken) {
-      if (state.playToken !== playToken || !track.videoId) return;
-      stopHtmlAudio();
-      activeEngine = 'youtube';
-      document.getElementById('fpTelemetry').textContent = 'ORBIT // FOREGROUND STREAM';
-      startYtProgressLoop();
-
-      if (ytReady && ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
-        ytPlayer.loadVideoById({ videoId: track.videoId, startSeconds: 0 });
-        ytPlayer.unMute();
-        ytPlayer.setVolume(100);
-        ytPlayer.playVideo();
-      } else {
-        pendingYtVideoId = track.videoId;
-      }
-      updateMediaSession(track);
-    }
-
-    async function recoverBlockedYouTubeTrack(track, playToken) {
-      if (state.playToken !== playToken) return;
-      document.getElementById('fpTelemetry').textContent = 'ORBIT // SWITCHING MIRROR...';
-
-      const q = cleanQueryForMatch(track.title, '') || track.title;
-      if (!ytRetriedIds.has(track.videoId)) {
-        ytRetriedIds.add(track.videoId);
-        const altYt = await searchYouTubeHybrid(`${q} audio`, 5);
-        if (state.playToken !== playToken) return;
-        const altPick = altYt.find(it => it.videoId && it.videoId !== track.videoId);
-        if (altPick && ytReady && ytPlayer) {
-          track.videoId = altPick.videoId;
-          ytPlayer.loadVideoById({ videoId: altPick.videoId, startSeconds: 0 });
-          ytPlayer.playVideo();
-          return;
-        }
-      }
-
-      const [svnAlt, audAlt, itnAlt] = await Promise.all([
-        searchSaavnTracks(q, 2),
-        searchAudiusTracks(q, 2),
-        searchItunesTracks(q, 1)
+    async function fetchInitialCatalogs() {
+      const [dzIndo, audRes] = await Promise.all([
+        searchDeezerJsonp('Bernadya Tulus Hindia', 10),
+        fetch(`${audiusHost}/v1/tracks/trending?limit=12&app_name=KovMusic`)
+          .then(r => r.json())
+          .then(j => (j.data || []).map(mapAudiusTrack))
+          .catch(() => [])
       ]);
-      if (state.playToken !== playToken) return;
-      const cdn = [...svnAlt, ...audAlt, ...itnAlt][0];
-      if (cdn && cdn.url) {
-        stopYtPlayer();
-        activeEngine = 'audio';
-        track.url = cdn.url;
-        track.source = cdn.source;
-        audio.src = cdn.url;
-        audio.play().catch(() => {});
-      } else {
-        showToast('Video dibatasi uploader, lanjut lagu berikutnya...');
-        setTimeout(() => { if (state.playToken === playToken) nextTrack(); }, 1000);
-      }
+
+      state.indoHits = dzIndo;
+      state.trendingTracks = audRes;
+      render();
     }
 
-    async function loadAndPlayCurrent() {
+    async function searchOnlineTracks(query) {
+      const clean = query.trim();
+      if (!clean) return;
+      if (activeFetchController) activeFetchController.abort();
+      activeFetchController = new AbortController();
+      const { signal } = activeFetchController;
+
+      state.searchQuery = clean;
+      state.isSearching = true;
+      render();
+
+      const [yt, saavn, audius, deezer] = await Promise.all([
+        searchServerYouTube(clean, signal),
+        searchSaavnTracks(clean, 8, signal),
+        searchAudiusTracks(clean, 8, signal),
+        searchDeezerJsonp(clean, 10)
+      ]);
+
+      state.searchResults = [...yt, ...saavn, ...audius, ...deezer];
+      state.isSearching = false;
+      render();
+    }
+
+    // --- 3. ZERO-LAG AUDIO ENGINE + AUTO FALLBACK ---
+    function playFromList(list, index) {
+      const now = Date.now();
+      if (now - lastTapTime < 220) return;
+      lastTapTime = now;
+
+      if (activeFetchController) {
+        activeFetchController.abort();
+        activeFetchController = null;
+      }
+
+      state.queue = list.slice();
+      state.currentIndex = index;
+      loadAndPlayCurrent(false);
+    }
+
+    function highlightActiveRowOnly() {
+      const cur = state.queue[state.currentIndex];
+      document.querySelectorAll('.track-item').forEach(el => {
+        el.classList.toggle('active', cur && el.dataset.id === cur.id);
+      });
+    }
+
+    async function loadAndPlayCurrent(isFallbackAttempt = false) {
       const track = state.queue[state.currentIndex];
       if (!track) return;
 
-      const playToken = Date.now() + Math.random();
-      state.playToken = playToken;
-      state.isPlaying = false;
-      document.body.classList.remove('is-playing');
-      resetProgressDisplay();
+      const playToken = ++state.playToken;
+      audio.pause();
+      audio.onerror = null;
 
       if (activeObjectUrl) {
         URL.revokeObjectURL(activeObjectUrl);
@@ -2323,96 +1238,56 @@
       }
 
       updatePlayerUI();
-      render();
-      fetchSyncedLyrics(track.title, track.artist);
+      highlightActiveRowOnly();
 
-      // CASE 1: Local Offline MP3 File -> Instant Background <audio>
       if (track.isLocal && track.blob) {
-        stopYtPlayer();
-        activeEngine = 'audio';
         activeObjectUrl = URL.createObjectURL(track.blob);
         audio.src = activeObjectUrl;
-        setupLocalAnalyser();
-        audio.play().then(() => {
-          if (state.playToken !== playToken) return;
-          state.isPlaying = true;
-          updatePlayerUI();
-          updateMediaSession(track);
-        }).catch(() => {});
-        return;
-      }
-
-      // CASE 2: Direct CDN Track (Saavn 320K / Audius FULL / iTunes / URL) -> Instant Background <audio>
-      if (!track.videoId && track.url) {
-        stopYtPlayer();
-        activeEngine = 'audio';
-        document.getElementById('fpTelemetry').textContent = `ORBIT // BG-AUDIO [${track.source || '320K'}]`;
+      } else {
         audio.src = track.url;
-        audio.onerror = () => {
-          if (state.playToken !== playToken) return;
-          showToast('Stream gagal dimuat, lanjut ke lagu berikutnya...');
-          setTimeout(() => { if (state.playToken === playToken) nextTrack(); }, 1000);
-        };
-        audio.play().then(() => {
+      }
+
+      document.getElementById('fpTelemetry').textContent = `ORBIT // BG-AUDIO [${track.source || 'STREAM'}]`;
+
+      audio.onerror = async () => {
+        if (state.playToken !== playToken) return;
+        // Jika YT stream gagal, otomatis cari fallback audio langsung untuk lagu yang sama
+        if (!isFallbackAttempt && !track.isLocal) {
+          document.getElementById('fpTelemetry').textContent = 'ORBIT // SWITCHING MIRROR...';
+          const q = `${cleanSongTitle(track.title)} ${track.artist}`;
+          const [svn, dz] = await Promise.all([
+            searchSaavnTracks(q, 1),
+            searchDeezerJsonp(q, 1)
+          ]);
+          const alt = svn[0] || dz[0];
+          if (alt && state.playToken === playToken) {
+            track.url = alt.url;
+            track.source = alt.source;
+            loadAndPlayCurrent(true);
+            return;
+          }
+        }
+        showToast('Stream gagal, lanjut lagu berikutnya...');
+        setTimeout(() => { if (state.playToken === playToken) nextTrack(); }, 600);
+      };
+
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise.then(() => {
           if (state.playToken !== playToken) return;
           state.isPlaying = true;
           updatePlayerUI();
           updateMediaSession(track);
-          startPlaybackStallGuard(track, playToken);
         }).catch(() => {});
-        return;
       }
 
-      // CASE 3: YouTube / DJ Remix Track -> Race Background <audio> Streams FIRST, fallback to YT.Player if blocked
-      stopYtPlayer();
-      activeEngine = 'audio';
-      document.getElementById('fpTelemetry').textContent = 'ORBIT // SYNCING BG-AUDIO...';
-
-      try {
-        const bgStream = await resolveBackgroundAudioForTrack(track);
-        if (state.playToken !== playToken) return;
-        track.url = bgStream.url;
-        track.source = bgStream.source;
-
-        audio.onerror = () => {
-          if (state.playToken !== playToken) return;
-          startYouTubeFallback(track, playToken);
-        };
-
-        audio.src = bgStream.url;
-        await audio.play();
-        if (state.playToken !== playToken) return;
-        state.isPlaying = true;
-        document.getElementById('fpTelemetry').textContent = `ORBIT // BG-AUDIO [${bgStream.source}]`;
-        updatePlayerUI();
-        updateMediaSession(track);
-        startPlaybackStallGuard(track, playToken);
-      } catch (_) {
-        // Fallback to YouTube IFrame Player so obscure remixes still play cleanly
-        startYouTubeFallback(track, playToken);
+      if (!isFallbackAttempt) {
+        fetchSyncedLyrics(track.title, track.artist);
       }
     }
 
     function togglePlay() {
       if (state.currentIndex === -1) return;
-      unlockHtmlAudioOnGesture();
-
-      if (activeEngine === 'youtube') {
-        if (!ytReady || !ytPlayer) return;
-        const st = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
-        if (st === YT.PlayerState.PLAYING || state.isPlaying) {
-          ytPlayer.pauseVideo();
-          state.isPlaying = false;
-        } else {
-          ytPlayer.unMute();
-          ytPlayer.setVolume(100);
-          ytPlayer.playVideo();
-          state.isPlaying = true;
-        }
-        updatePlayerUI();
-        return;
-      }
-
       if (audio.paused) {
         audio.play().catch(() => {});
         state.isPlaying = true;
@@ -2425,7 +1300,6 @@
 
     function nextTrack() {
       if (!state.queue.length) return;
-      unlockHtmlAudioOnGesture();
       if (state.shuffle) {
         state.currentIndex = Math.floor(Math.random() * state.queue.length);
       } else if (state.currentIndex + 1 < state.queue.length) {
@@ -2437,25 +1311,17 @@
         updatePlayerUI();
         return;
       }
-      loadAndPlayCurrent();
+      loadAndPlayCurrent(false);
     }
 
     function prevTrack() {
       if (!state.queue.length) return;
-      unlockHtmlAudioOnGesture();
-      const curTime = activeEngine === 'youtube' && ytReady && ytPlayer?.getCurrentTime
-        ? ytPlayer.getCurrentTime()
-        : audio.currentTime;
-      if (curTime > 4) {
-        if (activeEngine === 'youtube' && ytReady && ytPlayer?.seekTo) {
-          ytPlayer.seekTo(0, true);
-        } else {
-          audio.currentTime = 0;
-        }
+      if (audio.currentTime > 4) {
+        audio.currentTime = 0;
         return;
       }
       state.currentIndex = (state.currentIndex - 1 + state.queue.length) % state.queue.length;
-      loadAndPlayCurrent();
+      loadAndPlayCurrent(false);
     }
 
     function toggleShuffle() {
@@ -2467,32 +1333,18 @@
     function cycleRepeat() {
       const modes = ['all', 'one', 'none'];
       state.repeat = modes[(modes.indexOf(state.repeat) + 1) % modes.length];
-      const btn = document.getElementById('repeatBtn');
-      btn.classList.toggle('active-state', state.repeat !== 'none');
+      document.getElementById('repeatBtn').classList.toggle('active-state', state.repeat !== 'none');
       showToast(`Ulangi: ${state.repeat === 'one' ? '1 Lagu' : state.repeat === 'all' ? 'Semua' : 'Mati'}`);
     }
 
     function seekAudio(val) {
       document.getElementById('seeker').style.setProperty('--p', val + '%');
-      if (activeEngine === 'youtube' && ytReady && ytPlayer?.getDuration) {
-        const dur = ytPlayer.getDuration();
-        if (dur > 0) ytPlayer.seekTo((val / 100) * dur, true);
-        return;
-      }
       if (!audio.duration) return;
       audio.currentTime = (val / 100) * audio.duration;
     }
 
-    function seekToSeconds(sec) {
-      if (activeEngine === 'youtube' && ytReady && ytPlayer?.seekTo) {
-        ytPlayer.seekTo(sec, true);
-      } else {
-        audio.currentTime = sec;
-      }
-    }
-
     audio.addEventListener('timeupdate', () => {
-      if (activeEngine !== 'audio' || !audio.duration) return;
+      if (!audio.duration) return;
       const pct = (audio.currentTime / audio.duration) * 100;
       const sk = document.getElementById('seeker');
       sk.value = pct;
@@ -2504,7 +1356,6 @@
     });
 
     audio.addEventListener('ended', () => {
-      if (activeEngine !== 'audio') return;
       if (state.repeat === 'one') {
         audio.currentTime = 0;
         audio.play();
@@ -2514,31 +1365,13 @@
     });
 
     audio.addEventListener('playing', () => {
-      if (activeEngine !== 'audio') return;
       state.isPlaying = true;
       document.body.classList.add('is-playing');
-      const track = state.queue[state.currentIndex];
-      if (track) {
-        document.getElementById('fpTelemetry').textContent = `ORBIT // BG-AUDIO [${track.isLocal ? 'LOCAL' : (track.source || '320K')}]`;
-        updateMediaSession(track);
-      }
       if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
       updatePlayerUI();
     });
 
-    audio.addEventListener('waiting', () => {
-      if (activeEngine === 'audio' && state.isPlaying) {
-        document.getElementById('fpTelemetry').textContent = 'ORBIT // BUFFERING...';
-      }
-    });
-
     audio.addEventListener('pause', () => {
-      if (activeEngine !== 'audio') return;
-      // Ignore involuntary pauses caused by switching apps when user didn't tap pause
-      if (document.hidden && state.isPlaying && audio.src && audio.src !== SILENT_WAV) {
-        audio.play().catch(() => {});
-        return;
-      }
       state.isPlaying = false;
       document.body.classList.remove('is-playing');
       if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
@@ -2546,105 +1379,179 @@
     });
 
     function updateMediaSession(track) {
-      if ('mediaSession' in navigator) {
-        const art = track.cover
-          ? [
-              { src: track.cover, sizes: '96x96', type: 'image/jpeg' },
-              { src: track.cover, sizes: '256x256', type: 'image/jpeg' },
-              { src: track.cover, sizes: '512x512', type: 'image/jpeg' }
-            ]
-          : [];
-        navigator.mediaSession.metadata = new MediaMetadata({
+      if (!('mediaSession' in navigator)) return;
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: track.title,
+        artist: track.artist,
+        album: 'KovMusic',
+        artwork: track.cover ? [{ src: track.cover, sizes: '512x512', type: 'image/jpeg' }] : []
+      });
+      navigator.mediaSession.setActionHandler('play', () => { audio.play(); });
+      navigator.mediaSession.setActionHandler('pause', () => { audio.pause(); });
+      navigator.mediaSession.setActionHandler('previoustrack', prevTrack);
+      navigator.mediaSession.setActionHandler('nexttrack', nextTrack);
+    }
+
+    async function saveCurrentStreamOffline() {
+      const track = state.queue[state.currentIndex];
+      if (!track || track.isLocal || !track.url) return showToast('Tidak ada stream aktif');
+      showToast('Mengunduh audio...');
+      try {
+        const res = await fetch(track.url);
+        const blob = await res.blob();
+        await saveTrackRecord({
+          id: 'offline_' + Date.now(),
           title: track.title,
           artist: track.artist,
-          album: 'KovMusic',
-          artwork: art
+          cover: track.cover,
+          source: 'LOCAL',
+          isLocal: true,
+          blob
         });
-        navigator.mediaSession.playbackState = state.isPlaying ? 'playing' : 'paused';
-        navigator.mediaSession.setActionHandler('play', () => {
-          if (activeEngine === 'audio') {
-            audio.play().catch(() => {});
-            state.isPlaying = true;
-            updatePlayerUI();
-          } else {
-            togglePlay();
-          }
-        });
-        navigator.mediaSession.setActionHandler('pause', () => {
-          state.isPlaying = false;
-          if (activeEngine === 'audio') audio.pause();
-          else if (ytReady && ytPlayer?.pauseVideo) ytPlayer.pauseVideo();
-          updatePlayerUI();
-        });
-        navigator.mediaSession.setActionHandler('previoustrack', prevTrack);
-        navigator.mediaSession.setActionHandler('nexttrack', nextTrack);
-        try {
-          navigator.mediaSession.setActionHandler('seekto', (details) => {
-            if (details.seekTime != null) seekToSeconds(details.seekTime);
-          });
-        } catch (_) {}
+        showToast('Tersimpan di tab Offline!');
+      } catch (_) {
+        showToast('Gagal menyimpan offline');
       }
     }
 
-    // --- 4. SYNCED LYRICS (LRCLIB) ---
-    async function fetchSyncedLyrics(title, artist) {
+    // --- 4. MULTI-SOURCE KARAOKE LYRICS ENGINE ---
+    function cleanSongTitle(raw) {
+      return String(raw || '')
+        .replace(/\(.*?\)|\[.*?\]|【.*?】/g, '')
+        .replace(/official\s*(music\s*)?video|lyric\s*video|audio|mv|hd|4k|sped\s*up|slowed|reverb|remix/gi, '')
+        .replace(/\b(feat|ft)\.?\s+.*/i, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function cleanArtistName(raw) {
+      return String(raw || '')
+        .replace(/-\s*Topic/i, '')
+        .replace(/VEVO|Official/gi, '')
+        .split(',')[0]
+        .trim();
+    }
+
+    const lyricsBoxEl = document.getElementById('lyricsBox');
+    lyricsBoxEl.addEventListener('touchstart', () => {
+      userScrollingLyrics = true;
+      clearTimeout(userScrollTimer);
+      userScrollTimer = setTimeout(() => { userScrollingLyrics = false; }, 3500);
+    }, { passive: true });
+
+    async function fetchSyncedLyrics(rawTitle, rawArtist, isManual = false) {
       const box = document.getElementById('lyricsBox');
+      const pill = document.getElementById('liveLyricPill');
+      const manualInput = document.getElementById('manualLyricInput');
+
       state.parsedLyrics = [];
-      box.innerHTML = '<div class="empty-state">Mencari lirik lagu...</div>';
+      lastActiveLyricIdx = -1;
+
+      const title = isManual ? rawTitle.trim() : cleanSongTitle(rawTitle);
+      const artist = isManual ? '' : cleanArtistName(rawArtist);
+      if (!isManual && manualInput) manualInput.value = title;
+
+      box.innerHTML = '<div class="empty-state">Mencari lirik sinkron...</div>';
+      pill.textContent = '♪ Mencari lirik...';
+
       try {
-        const cleanTitle = title.replace(/\(.*?\)|\[.*?\]|dj|remix|full bass|slowed|reverb/gi, '').trim();
-        const res = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(cleanTitle + ' ' + artist)}`);
-        const data = await res.json();
-        const match = data.find(item => item.syncedLyrics) || data[0];
-        if (!match) {
-          box.innerHTML = '<div class="empty-state">Lirik belum tersedia untuk versi/remix ini.</div>';
+        // 1) Coba LRCLIB (Synced Karaoke + Plain)
+        const queries = isManual
+          ? [`https://lrclib.net/api/search?q=${encodeURIComponent(title)}`]
+          : [
+              `https://lrclib.net/api/search?track_name=${encodeURIComponent(title)}&artist_name=${encodeURIComponent(artist)}`,
+              `https://lrclib.net/api/search?q=${encodeURIComponent(title)}`
+            ];
+
+        let match = null;
+        for (const url of queries) {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (Array.isArray(data) && data.length) {
+            match = data.find(item => item.syncedLyrics) || data.find(item => item.plainLyrics);
+            if (match) break;
+          }
+        }
+
+        if (match && match.syncedLyrics) {
+          state.parsedLyrics = match.syncedLyrics.split('\n').map(line => {
+            const m = line.match(/\[(\d+):(\d+\.\d+)\](.*)/);
+            return m ? { time: parseInt(m[1], 10) * 60 + parseFloat(m[2]), text: m[3].trim() || '♪' } : null;
+          }).filter(Boolean);
+
+          box.innerHTML = state.parsedLyrics.map((l, idx) =>
+            `<div class="lyric-line" id="lyric-${idx}" onclick="audio.currentTime=${l.time}">${escapeHtml(l.text)}</div>`
+          ).join('');
+          pill.textContent = `♪ ${state.parsedLyrics[0]?.text || 'Lirik siap (Ketuk untuk buka)'}`;
           return;
         }
-        if (match.syncedLyrics) {
-          state.parsedLyrics = parseLRC(match.syncedLyrics);
-          box.innerHTML = state.parsedLyrics.map((l, idx) =>
-            `<div class="lyric-line" id="lyric-${idx}" onclick="seekToSeconds(${l.time})">${escapeHtml(l.text)}</div>`
-          ).join('');
-        } else {
-          box.innerHTML = `<div class="lyric-line current" style="white-space:pre-line;font-size:0.95rem;">${escapeHtml(match.plainLyrics)}</div>`;
+
+        if (match && match.plainLyrics) {
+          box.innerHTML = `<div class="lyric-line current" style="white-space:pre-line;font-size:1rem;">${escapeHtml(match.plainLyrics)}</div>`;
+          pill.textContent = '♪ Lirik tersedia (Ketuk untuk baca)';
+          return;
         }
-      } catch {
-        box.innerHTML = '<div class="empty-state">Gagal memuat lirik (Offline).</div>';
+
+        // 2) Fallback ke Lyrics.ovh jika LRCLIB kosong
+        if (artist && title) {
+          const ovhRes = await fetch(`https://api.lyrics.ovh/v1/${encodeURIComponent(artist)}/${encodeURIComponent(title)}`);
+          if (ovhRes.ok) {
+            const ovhJson = await ovhRes.json();
+            if (ovhJson.lyrics) {
+              box.innerHTML = `<div class="lyric-line current" style="white-space:pre-line;font-size:1rem;">${escapeHtml(ovhJson.lyrics.trim())}</div>`;
+              pill.textContent = '♪ Lirik tersedia (Ketuk untuk baca)';
+              return;
+            }
+          }
+        }
+
+        box.innerHTML = '<div class="empty-state">Lirik belum ditemukan otomatis. Ketik judul lagu di kotak pencarian di atas lalu tekan <b>Cari Lirik</b>.</div>';
+        pill.textContent = '♪ Lirik tidak ditemukan — ketuk untuk cari manual';
+      } catch (_) {
+        box.innerHTML = '<div class="empty-state">Gagal memuat lirik (periksa koneksi atau cari manual di atas).</div>';
+        pill.textContent = '♪ Ketuk untuk cari lirik manual';
       }
     }
 
-    function parseLRC(lrc) {
-      return lrc.split('\n').map(line => {
-        const m = line.match(/\[(\d+):(\d+\.\d+)\](.*)/);
-        if (!m) return null;
-        return { time: parseInt(m[1]) * 60 + parseFloat(m[2]), text: m[3].trim() || '♪' };
-      }).filter(Boolean);
+    function manualLyricSearch() {
+      const q = document.getElementById('manualLyricInput').value.trim();
+      if (!q) return;
+      fetchSyncedLyrics(q, '', true);
     }
 
     function syncLyricsHighlight(currentTime) {
-      if (!state.parsedLyrics.length || !state.lyricsOpen) return;
+      if (!state.parsedLyrics.length) return;
       let activeIdx = -1;
       for (let i = 0; i < state.parsedLyrics.length; i++) {
         if (currentTime >= state.parsedLyrics[i].time) activeIdx = i;
         else break;
       }
-      if (activeIdx === -1) return;
-      document.querySelectorAll('.lyric-line').forEach((el, idx) => {
-        const isCurr = idx === activeIdx;
-        el.classList.toggle('current', isCurr);
-        el.dataset.d = Math.min(3, Math.abs(idx - activeIdx));
-        if (isCurr) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      });
+      if (activeIdx === -1 || activeIdx === lastActiveLyricIdx) return;
+      lastActiveLyricIdx = activeIdx;
+
+      const activeLine = state.parsedLyrics[activeIdx];
+      document.getElementById('liveLyricPill').textContent = `♪ ${activeLine.text}`;
+
+      const box = document.getElementById('lyricsBox');
+      const lines = box.querySelectorAll('.lyric-line');
+      lines.forEach((el, idx) => el.classList.toggle('current', idx === activeIdx));
+
+      if (state.lyricsOpen && !userScrollingLyrics && lines[activeIdx]) {
+        const target = lines[activeIdx];
+        const topPos = target.offsetTop - box.clientHeight / 2 + target.clientHeight / 2;
+        box.scrollTo({ top: Math.max(0, topPos), behavior: 'smooth' });
+      }
     }
 
     function toggleLyricsView() {
       state.lyricsOpen = !state.lyricsOpen;
       document.getElementById('fpArtWrap').style.display = state.lyricsOpen ? 'none' : 'flex';
-      document.getElementById('lyricsBox').classList.toggle('active', state.lyricsOpen);
+      document.getElementById('lyricsPanel').classList.toggle('active', state.lyricsOpen);
       document.getElementById('lyricsToggleBtn').classList.toggle('on', state.lyricsOpen);
     }
 
-    // --- 5. PLAYLISTS & SLEEP TIMER ---
+    // --- 5. PLAYLISTS & MODALS ---
     function savePlaylists() {
       localStorage.setItem('kovmusic_playlists', JSON.stringify(state.playlists));
     }
@@ -2656,7 +1563,6 @@
       savePlaylists();
       closeModal();
       render();
-      showToast(`Playlist "${name}" dibuat`);
     }
 
     function openAddToPlaylistModal() {
@@ -2664,60 +1570,44 @@
       if (!track) return;
       const modal = document.getElementById('modalContent');
       modal.innerHTML = `
-        <h3 style="font-size:1rem;">Simpan ke Playlist</h3>
+        <h3>Simpan ke Playlist</h3>
         ${state.playlists.length ? state.playlists.map((pl, idx) => `
-          <button class="track-item" style="width:100%;text-align:left;" onclick="addTrackToPlaylist(${idx})">
-            <div class="track-cover">☰</div>
-            <div class="track-info">
-              <div class="track-title">${escapeHtml(pl.name)}</div>
-              <div class="track-artist">${pl.tracks.length} lagu</div>
-            </div>
+          <button type="button" class="track-item" onclick="addTrackToPlaylist(${idx})">
+            <div class="track-info"><div class="track-title">${escapeHtml(pl.name)}</div><div class="track-artist">${pl.tracks.length} lagu</div></div>
           </button>
-        `).join('') : '<p style="font-size:0.85rem;color:var(--muted);">Belum ada playlist. Buat dulu di tab Playlist.</p>'}
-        <button class="tool-chip" onclick="closeModal()">Tutup</button>
+        `).join('') : '<p style="font-size:0.84rem;color:var(--muted);">Belum ada playlist.</p>'}
+        <button type="button" class="tool-chip" onclick="closeModal()">Tutup</button>
       `;
       document.getElementById('modalBackdrop').classList.add('open');
     }
 
     function addTrackToPlaylist(plIndex) {
-      const track = state.queue[state.currentIndex];
-      if (!track) return;
-      const cleanTrack = { ...track };
-      delete cleanTrack.blob;
-      state.playlists[plIndex].tracks.push(cleanTrack);
+      const track = { ...state.queue[state.currentIndex] };
+      delete track.blob;
+      state.playlists[plIndex].tracks.push(track);
       savePlaylists();
       closeModal();
-      showToast(`Ditambahkan ke ${state.playlists[plIndex].name}`);
+      showToast('Ditambahkan ke playlist');
     }
 
     function playPlaylist(plIndex) {
       const pl = state.playlists[plIndex];
-      if (!pl || !pl.tracks.length) return showToast('Playlist masih kosong');
-      const resolved = pl.tracks.map(t => {
-        if (t.isLocal) {
-          return state.localTracks.find(lt => lt.id === t.id) || t;
-        }
-        return t;
-      });
+      if (!pl || !pl.tracks.length) return showToast('Playlist kosong');
+      const resolved = pl.tracks.map(t => t.isLocal ? (state.localTracks.find(lt => lt.id === t.id) || t) : t);
       playFromList(resolved, 0);
     }
 
     function cycleSleepTimer() {
-      const steps = [0, 15, 30, 45, 60];
+      const steps = [0, 15, 30, 60];
       state.sleepMinutes = steps[(steps.indexOf(state.sleepMinutes) + 1) % steps.length];
       clearTimeout(state.sleepTimeout);
       const btn = document.getElementById('sleepBtn');
       if (state.sleepMinutes === 0) {
         btn.textContent = 'Timer: off';
-        showToast('Sleep timer dimatikan');
       } else {
         btn.textContent = `Timer: ${state.sleepMinutes}m`;
-        showToast(`Musik akan mati dalam ${state.sleepMinutes} menit`);
         state.sleepTimeout = setTimeout(() => {
-          state.isPlaying = false;
-          if (activeEngine === 'youtube' && ytReady && ytPlayer?.pauseVideo) ytPlayer.pauseVideo();
           audio.pause();
-          updatePlayerUI();
           state.sleepMinutes = 0;
           btn.textContent = 'Timer: off';
         }, state.sleepMinutes * 60000);
@@ -2727,10 +1617,10 @@
     function openUrlModal() {
       const modal = document.getElementById('modalContent');
       modal.innerHTML = `
-        <h3 style="font-size:1rem;">Putar Direct Link Audio</h3>
-        <input type="text" id="urlTitleInput" placeholder="Judul Lagu (opsional)" />
+        <h3>Putar Direct Link Audio</h3>
+        <input type="text" id="urlTitleInput" placeholder="Judul Lagu" />
         <input type="url" id="urlLinkInput" placeholder="https://example.com/lagu.mp3" />
-        <button class="primary-btn" style="padding:12px;" onclick="addDirectUrlTrack()">Putar Sekarang</button>
+        <button type="button" class="primary-btn" onclick="addDirectUrlTrack()">Putar</button>
       `;
       document.getElementById('modalBackdrop').classList.add('open');
     }
@@ -2743,156 +1633,19 @@
       playFromList([{ id: 'url_' + Date.now(), title, artist: 'Direct Stream', url, cover: '', source: 'URL', isLocal: false }], 0);
     }
 
-    // --- 6. ORBITAL VISUALIZER & DEEP SPACE CANVAS ---
-    let audioCtx = null;
-    let analyser = null;
-    let freqData = null;
-    let sourceConnected = false;
-
-    function setupLocalAnalyser() {
-      try {
-        if (!audioCtx) {
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          audioCtx = new Ctx();
-        }
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        if (!sourceConnected) {
-          const src = audioCtx.createMediaElementSource(audio);
-          analyser = audioCtx.createAnalyser();
-          analyser.fftSize = 128;
-          src.connect(analyser);
-          analyser.connect(audioCtx.destination);
-          freqData = new Uint8Array(analyser.frequencyBinCount);
-          sourceConnected = true;
-        }
-      } catch (_) {}
+    function openCreatePlaylistModal() {
+      const modal = document.getElementById('modalContent');
+      modal.innerHTML = `
+        <h3>Buat Playlist Baru</h3>
+        <input type="text" id="newPlaylistName" placeholder="Nama playlist..." />
+        <button type="button" class="primary-btn" onclick="createPlaylist()">Simpan</button>
+      `;
+      document.getElementById('modalBackdrop').classList.add('open');
     }
 
-    function initVisualEngines() {
-      const sc = document.getElementById('spaceCanvas');
-      const sctx = sc.getContext('2d');
-      let stars = [];
-
-      function resizeSpace() {
-        sc.width = window.innerWidth;
-        sc.height = window.innerHeight;
-        stars = Array.from({ length: 34 }, () => ({
-          x: Math.random() * sc.width,
-          y: Math.random() * sc.height,
-          r: Math.random() * 1.2 + 0.4,
-          v: Math.random() * 0.14 + 0.04,
-          a: Math.random() * 0.5 + 0.2
-        }));
-      }
-      resizeSpace();
-      window.addEventListener('resize', resizeSpace);
-
-      const vc = document.getElementById('visualizerCanvas');
-      const vctx = vc.getContext('2d');
-
-      function drawFrame(now) {
-        sctx.clearRect(0, 0, sc.width, sc.height);
-        const speedMult = state.isPlaying ? 2.4 : 1;
-        for (const st of stars) {
-          st.y -= st.v * speedMult;
-          if (st.y < 0) {
-            st.y = sc.height;
-            st.x = Math.random() * sc.width;
-          }
-          sctx.fillStyle = `rgba(226, 236, 255, ${st.a})`;
-          sctx.beginPath();
-          sctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
-          sctx.fill();
-        }
-
-        if (document.getElementById('fullPlayer').classList.contains('open')) {
-          const w = vc.width;
-          const h = vc.height;
-          const cx = w / 2;
-          const cy = h / 2;
-          const baseR = 152;
-          vctx.clearRect(0, 0, w, h);
-
-          vctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
-          vctx.lineWidth = 1;
-          vctx.beginPath();
-          vctx.arc(cx, cy, baseR, 0, Math.PI * 2);
-          vctx.stroke();
-
-          const satAngle = (now * 0.00045) % (Math.PI * 2);
-          const accentColor = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#38bdf8';
-          vctx.fillStyle = accentColor;
-          vctx.beginPath();
-          vctx.arc(cx + Math.cos(satAngle) * baseR, cy + Math.sin(satAngle) * baseR, 3.2, 0, Math.PI * 2);
-          vctx.fill();
-
-          const curTrack = state.queue[state.currentIndex];
-          const useRealFFT = curTrack && curTrack.isLocal && analyser && freqData && state.isPlaying;
-          if (useRealFFT) analyser.getByteFrequencyData(freqData);
-
-          const bars = 64;
-          for (let i = 0; i < bars; i++) {
-            const angle = (i / bars) * Math.PI * 2 - Math.PI / 2;
-            let amp = 3;
-            if (useRealFFT) {
-              amp = 3 + (freqData[i % freqData.length] / 255) * 26;
-            } else if (state.isPlaying) {
-              const t = now * 0.004;
-              const wave = Math.sin(i * 0.35 + t) * 0.5 + Math.cos(i * 0.7 - t * 1.3) * 0.5;
-              amp = 4 + Math.max(0, wave) * 16;
-            }
-            const x1 = cx + Math.cos(angle) * (baseR + 5);
-            const y1 = cy + Math.sin(angle) * (baseR + 5);
-            const x2 = cx + Math.cos(angle) * (baseR + 5 + amp);
-            const y2 = cy + Math.sin(angle) * (baseR + 5 + amp);
-
-            vctx.strokeStyle = accentColor;
-            vctx.globalAlpha = state.isPlaying ? 0.65 : 0.22;
-            vctx.lineWidth = 2;
-            vctx.beginPath();
-            vctx.moveTo(x1, y1);
-            vctx.lineTo(x2, y2);
-            vctx.stroke();
-          }
-          vctx.globalAlpha = 1;
-        }
-
-        requestAnimationFrame(drawFrame);
-      }
-      requestAnimationFrame(drawFrame);
-    }
-
-    function initSwipeClose() {
-      const fp = document.getElementById('fullPlayer');
-      let startY = 0;
-      let deltaY = 0;
-      fp.addEventListener('touchstart', (e) => {
-        if (e.target.closest('.lyrics-box') || e.target.closest('input.seeker')) return;
-        startY = e.touches[0].clientY;
-        deltaY = 0;
-        fp.classList.add('dragging');
-      }, { passive: true });
-
-      fp.addEventListener('touchmove', (e) => {
-        if (!startY) return;
-        deltaY = Math.max(0, e.touches[0].clientY - startY);
-        if (deltaY > 0) fp.style.transform = `translateY(${deltaY}px)`;
-      }, { passive: true });
-
-      fp.addEventListener('touchend', () => {
-        fp.classList.remove('dragging');
-        fp.style.transform = '';
-        if (deltaY > 110) closeFullPlayer();
-        startY = 0;
-        deltaY = 0;
-      });
-    }
-
-    // --- 7. UI RENDERING ---
+    // --- 6. UI RENDER ---
     function switchTab(tab) {
       state.tab = tab;
-      state.fresh = true;
-      document.querySelector('.bottom-nav').style.setProperty('--t', ['home', 'search', 'library', 'playlists'].indexOf(tab));
       document.getElementById('mainView').scrollTop = 0;
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
       render();
@@ -2906,196 +1659,103 @@
       document.getElementById('miniArtist').textContent = track.artist;
       document.getElementById('fpTitle').textContent = track.title;
       document.getElementById('fpArtist').textContent = track.artist;
-
       document.body.classList.toggle('is-playing', state.isPlaying);
-      document.documentElement.style.setProperty('--hue', hueOf(track.title));
       const face = track.cover ? `<img src="${track.cover}" alt="" />` : (track.title[0] || '♫').toUpperCase();
       document.getElementById('miniCover').innerHTML = face;
       document.getElementById('fpArt').innerHTML = face;
-    }
-
-    function hueOf(str) {
-      let h = 0;
-      for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) % 360;
-      return h;
     }
 
     function renderTrackItem(track, index, listName) {
       const cur = state.queue[state.currentIndex];
       const active = cur && cur.id === track.id;
       const initial = (track.title[0] || '♫').toUpperCase();
-      const idxStr = String(index + 1).padStart(2, '0');
-      const badgeHtml = track.isLocal
-        ? '<span class="tag">LOCAL</span>'
-        : track.source === 'REMIX'
-          ? '<span class="tag remix">DJ/REMIX</span>'
-          : track.source === '30S'
-            ? '<span class="tag preview">30S</span>'
-            : `<span class="tag full">${track.source || 'FULL'}</span>`;
+      const src = track.isLocal ? 'LOCAL' : (track.source || 'STREAM');
+      const tagClass = src === 'YT-FULL' ? 'tag yt' : src === 'DEEZER' ? 'tag preview' : 'tag';
 
       return `
-        <div class="track-item ${active ? 'active' : ''}" style="--i:${Math.min(index, 14)}" onclick="playFromList(state.${listName}, ${index})">
-          <span class="track-idx">${idxStr}</span>
-          <div class="track-cover" style="--h:${hueOf(track.title)}">${track.cover ? `<img src="${track.cover}" alt="" loading="lazy" />` : initial}</div>
+        <div class="track-item ${active ? 'active' : ''}" data-id="${track.id}" onclick="playFromList(state.${listName}, ${index})">
+          <span class="track-idx">${String(index + 1).padStart(2, '0')}</span>
+          <div class="track-cover">${track.cover ? `<img src="${track.cover}" alt="" loading="lazy" />` : initial}</div>
           <div class="track-info">
             <div class="track-title">${escapeHtml(track.title)}</div>
-            <div class="track-artist">
-              <span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(track.artist)}</span>
-              ${badgeHtml}
-            </div>
+            <div class="track-artist"><span>${escapeHtml(track.artist)}</span><span class="${tagClass}">${src}</span></div>
           </div>
-          <div class="track-actions">
-            ${active ? '<span class="eq"><i></i><i></i><i></i></span>' : ''}
-            ${track.isLocal ? `<button class="mini-action" aria-label="Hapus lagu" onclick="deleteLocalTrack('${track.id}', event)"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>` : ''}
-          </div>
+          ${track.isLocal ? `<button type="button" class="mini-action" onclick="deleteLocalTrack('${track.id}', event)">✕</button>` : ''}
         </div>`;
     }
 
     function render() {
-      renderView();
-      document.getElementById('mainView').classList.toggle('enter', !!state.fresh);
-      state.fresh = false;
-    }
-
-    function renderView() {
       const main = document.getElementById('mainView');
       if (state.tab === 'home') {
         main.innerHTML = `
           <section class="hero">
-            <div class="hero-orbit">
-              <svg viewBox="0 0 264 264" fill="none">
-                <circle cx="132" cy="132" r="126" stroke="rgba(255,255,255,0.12)" stroke-width="1" stroke-dasharray="3 6" />
-                <circle cx="132" cy="6" r="3" fill="var(--accent)" />
-              </svg>
-              <div class="hero-disc disc"></div>
-            </div>
-            <div class="hero-sys">SYS.AUDIO // BACKGROUND ENGINE</div>
-            <h1>Putar apa ${(h => h < 11 ? 'pagi' : h < 15 ? 'siang' : h < 18 ? 'sore' : 'malam')(new Date().getHours())} ini?</h1>
-            <p>[${state.localTracks.length} offline • background play ready]</p>
+            <div class="hero-sys">SYS.AUDIO // LYRIC & BG-STREAM ENGINE</div>
+            <h1>Musik & lirik sinkron</h1>
+            <p>[${state.localTracks.length} offline • karaoke lyrics + multi-API active]</p>
             <div class="hero-actions">
-              <button class="primary-btn" onclick="switchTab('search')">Cari lagu / DJ</button>
-              <button class="ghost-btn" onclick="document.getElementById('fileInput').click()">Impor MP3</button>
+              <button type="button" class="primary-btn" onclick="switchTab('search')">Cari Lagu</button>
+              <button type="button" class="ghost-btn" onclick="document.getElementById('fileInput').click()">Impor MP3</button>
             </div>
           </section>
 
           ${state.localTracks.length ? `
             <div class="section-title">Koleksi Offline <span class="badge">${state.localTracks.length}</span></div>
-            <div class="track-list" style="margin-bottom:22px;">
-              ${state.localTracks.slice(0, 4).map((t, i) => renderTrackItem(t, i, 'localTracks')).join('')}
+            <div class="track-list" style="margin-bottom:20px;">
+              ${state.localTracks.slice(0, 5).map((t, i) => renderTrackItem(t, i, 'localTracks')).join('')}
             </div>
           ` : ''}
 
-          <div class="section-title">DJ TikTok &amp; Remix Viral <span class="badge">FULL BASS</span></div>
-          <div class="track-list" style="margin-bottom:22px;">
-            ${state.djFeed.length
-              ? state.djFeed.slice(0, 6).map((t, i) => renderTrackItem(t, i, 'djFeed')).join('')
-              : Array(4).fill('<div class="skel"></div>').join('')}
+          <div class="section-title">Hits Indo & Karaoke <span class="badge">LIVE</span></div>
+          <div class="track-list" style="margin-bottom:20px;">
+            ${state.indoHits.length ? state.indoHits.map((t, i) => renderTrackItem(t, i, 'indoHits')).join('') : Array(4).fill('<div class="skel"></div>').join('')}
           </div>
 
-          <div class="section-title">Hits Indo &amp; Jawa <span class="badge">ID CATALOG</span></div>
-          <div class="track-list" style="margin-bottom:22px;">
-            ${state.indoHits.length
-              ? state.indoHits.slice(0, 6).map((t, i) => renderTrackItem(t, i, 'indoHits')).join('')
-              : Array(4).fill('<div class="skel"></div>').join('')}
-          </div>
-
-          <div class="section-title">Global &amp; Phonk Stream <span class="badge"><i class="pulse"></i>LIVE</span></div>
+          <div class="section-title">Global Full Tracks <span class="badge">FULL</span></div>
           <div class="track-list">
-            ${state.trendingTracks.length
-              ? state.trendingTracks.slice(0, 8).map((t, i) => renderTrackItem(t, i, 'trendingTracks')).join('')
-              : Array(4).fill('<div class="skel"></div>').join('')}
+            ${state.trendingTracks.length ? state.trendingTracks.map((t, i) => renderTrackItem(t, i, 'trendingTracks')).join('') : Array(4).fill('<div class="skel"></div>').join('')}
           </div>
-          <p class="credit">// KovMusic oleh kovthegreat</p>
         `;
       } else if (state.tab === 'search') {
-        const discoverListName = state.discoverTracks.length ? 'discoverTracks' : 'trendingTracks';
-        const discoverFeed = state.discoverTracks.length ? state.discoverTracks : state.trendingTracks;
-
         main.innerHTML = `
-          <div class="search-wrap">
-            <form class="search-box" onsubmit="event.preventDefault(); searchOnlineTracks(document.getElementById('searchInput').value)">
-              <div class="search-field">
-                <span class="prompt-prefix">&gt;_</span>
-                <input type="search" id="searchInput" value="${escapeHtml(state.searchQuery)}" oninput="handleSearchInput(this.value)" placeholder="cari lagu, dj tiktok, lirik..." autocomplete="off" />
-                <button type="button" id="clearSearchBtn" class="clear-search" style="display:${state.searchQuery ? 'grid' : 'none'};" onclick="clearSearchQuery()" aria-label="Hapus pencarian">✕</button>
-              </div>
-              <button type="submit" class="primary-btn">Cari</button>
-            </form>
-            <div class="suggest-box" id="suggestBox"></div>
-          </div>
+          <form class="search-box" onsubmit="event.preventDefault(); searchOnlineTracks(document.getElementById('searchInput').value)">
+            <div class="search-field">
+              <span class="prompt-prefix">&gt;_</span>
+              <input type="search" id="searchInput" value="${escapeHtml(state.searchQuery)}" placeholder="ketik judul lagu atau artis..." autocomplete="off" />
+            </div>
+            <button type="submit" class="primary-btn">Cari</button>
+          </form>
 
           <div class="chip-strip">
             ${QUICK_GENRES.map(g => `
-              <button type="button" class="query-chip ${state.searchQuery.toLowerCase() === g.query.toLowerCase() ? 'active' : ''}" onclick="searchOnlineTracks('${g.query}')">#${g.label}</button>
+              <button type="button" class="query-chip ${state.searchQuery === g.query ? 'active' : ''}" onclick="searchOnlineTracks('${g.query}')">#${g.label}</button>
             `).join('')}
           </div>
 
-          ${!state.searchQuery && state.recentSearches.length ? `
-            <div class="recent-row">
-              <span class="recent-label">recent:</span>
-              ${state.recentSearches.map(q => `
-                <button type="button" class="recent-pill" onclick="searchOnlineTracks('${escapeHtml(q).replace(/'/g, "\\'")}')">${escapeHtml(q)}</button>
-              `).join('')}
-            </div>
-          ` : ''}
-
-          ${state.resolvedLyricMatch ? `
-            <div class="lyric-banner">
-              <span>lyric_match -&gt; "${escapeHtml(state.resolvedLyricMatch.title)} — ${escapeHtml(state.resolvedLyricMatch.artist)}"</span>
-            </div>
-          ` : ''}
-
-          ${state.searchQuery ? `
-            <div class="section-title">
-              <span>Hasil "${escapeHtml(state.searchQuery)}"</span>
-              <span class="badge">${state.isSearching ? 'SCANNING' : state.filteredResults.length + ' TRACKS'}</span>
-            </div>
-
-            ${!state.isSearching && state.searchResults.length ? `
-              <div class="filter-row">
-                <button type="button" class="filter-tab ${state.searchFilter === 'all' ? 'active' : ''}" onclick="setSearchFilter('all')">Semua (${state.searchResults.length})</button>
-                <button type="button" class="filter-tab ${state.searchFilter === 'full' ? 'active' : ''}" onclick="setSearchFilter('full')">Full Audio</button>
-                <button type="button" class="filter-tab ${state.searchFilter === 'remix' ? 'active' : ''}" onclick="setSearchFilter('remix')">DJ / Remix</button>
-                <button type="button" class="filter-tab ${state.searchFilter === 'catalog' ? 'active' : ''}" onclick="setSearchFilter('catalog')">Katalog</button>
-              </div>
-            ` : ''}
-
-            <div class="track-list">
-              ${state.isSearching
-                ? Array(7).fill('<div class="skel"></div>').join('')
-                : state.filteredResults.length
-                  ? state.filteredResults.map((t, i) => renderTrackItem(t, i, 'filteredResults')).join('')
-                  : `<div class="empty-state">Tidak ditemukan hasil untuk filter ini.<br>Coba pilih tab <b>Semua</b> atau ketik kata kunci lain.</div>`}
-            </div>
-          ` : `
-            <div class="section-title">
-              <span>Eksplorasi Multi-Genre</span>
-              <span class="badge">DJ • ID • GLOBAL</span>
-            </div>
-            <div class="track-list">
-              ${discoverFeed.length
-                ? discoverFeed.map((t, i) => renderTrackItem(t, i, discoverListName)).join('')
-                : Array(7).fill('<div class="skel"></div>').join('')}
-            </div>
-          `}
+          <div class="track-list">
+            ${state.isSearching
+              ? Array(6).fill('<div class="skel"></div>').join('')
+              : state.searchResults.length
+                ? state.searchResults.map((t, i) => renderTrackItem(t, i, 'searchResults')).join('')
+                : '<div class="empty-state">Ketik judul lagu di atas atau pilih tag cepat untuk mencari lagu.</div>'}
+          </div>
         `;
       } else if (state.tab === 'library') {
         main.innerHTML = `
           <div class="section-title">
-            <span>Penyimpanan Offline (${state.localTracks.length})</span>
-            <button class="primary-btn" style="padding:7px 12px;font-size:0.78rem;" onclick="document.getElementById('fileInput').click()">+ Import</button>
+            <span>Offline (${state.localTracks.length})</span>
+            <button type="button" class="primary-btn" style="padding:7px 12px;font-size:0.78rem;" onclick="document.getElementById('fileInput').click()">+ Import</button>
           </div>
           <div class="track-list">
             ${state.localTracks.length
               ? state.localTracks.map((t, i) => renderTrackItem(t, i, 'localTracks')).join('')
-              : '<div class="empty-state">Belum ada lagu offline.<br>Klik tombol <b>+ Import</b> di atas untuk memasukkan file MP3 dari HP kamu.</div>'}
+              : '<div class="empty-state">Belum ada lagu offline. Ketuk <b>+ Import</b> untuk memilih MP3 dari HP.</div>'}
           </div>
         `;
       } else if (state.tab === 'playlists') {
         main.innerHTML = `
           <div class="section-title">
             <span>Playlist Saya</span>
-            <button class="primary-btn" style="padding:7px 12px;font-size:0.78rem;" onclick="openCreatePlaylistModal()">+ Baru</button>
+            <button type="button" class="primary-btn" style="padding:7px 12px;font-size:0.78rem;" onclick="openCreatePlaylistModal()">+ Baru</button>
           </div>
           <div class="track-list">
             ${state.playlists.length ? state.playlists.map((pl, idx) => `
@@ -3106,22 +1766,12 @@
                   <div class="track-title">${escapeHtml(pl.name)}</div>
                   <div class="track-artist">${pl.tracks.length} lagu</div>
                 </div>
-                <button class="mini-action" onclick="event.stopPropagation(); state.playlists.splice(${idx},1); savePlaylists(); render();">✕</button>
+                <button type="button" class="mini-action" onclick="event.stopPropagation(); state.playlists.splice(${idx},1); savePlaylists(); render();">✕</button>
               </div>
-            `).join('') : '<div class="empty-state">Belum ada playlist custom.<br>Buka lagu lalu tekan tombol <b>+</b> di kanan atas player untuk menambahkan ke playlist.</div>'}
+            `).join('') : '<div class="empty-state">Belum ada playlist.</div>'}
           </div>
         `;
       }
-    }
-
-    function openCreatePlaylistModal() {
-      const modal = document.getElementById('modalContent');
-      modal.innerHTML = `
-        <h3 style="font-size:1rem;">Buat Playlist Baru</h3>
-        <input type="text" id="newPlaylistName" placeholder="Contoh: DJ Jedag Jedug / Coding" />
-        <button class="primary-btn" style="padding:12px;" onclick="createPlaylist()">Simpan Playlist</button>
-      `;
-      document.getElementById('modalBackdrop').classList.add('open');
     }
 
     function openFullPlayer() { document.getElementById('fullPlayer').classList.add('open'); }
@@ -3144,14 +1794,10 @@
       t.textContent = msg;
       t.classList.add('show');
       clearTimeout(t._timer);
-      t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2200);
     }
 
-    // Boot
     (async () => {
-      loadYouTubeIframeAPI();
-      initVisualEngines();
-      initSwipeClose();
       await initDB();
       await resolveAudiusHost();
       fetchInitialCatalogs();
