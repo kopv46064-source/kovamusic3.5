@@ -1,5 +1,6 @@
-// api/stream.js — Cached Parallel Vercel Audio Proxy (LRU Cache + Innertube + Invidious + Piped)
+// api/stream.js — Fast YouTube Search API (?q=) + Cached Audio Proxy (?v=)
 const streamCache = new Map(); // videoId -> { url, ua, expiresAt }
+const searchCache = new Map(); // query -> { items, expiresAt }
 
 const INVIDIOUS_INSTANCES = [
   'https://inv.nadeko.net',
@@ -16,7 +17,7 @@ const PIPED_INSTANCES = [
   'https://pipedapi.ducks.party'
 ];
 
-async function fetchWithTimeout(url, options = {}, ms = 3000) {
+async function fetchWithTimeout(url, options = {}, ms = 3500) {
   const ctrl = new AbortController();
   const id = setTimeout(() => ctrl.abort(), ms);
   try {
@@ -29,11 +30,133 @@ async function fetchWithTimeout(url, options = {}, ms = 3000) {
   }
 }
 
+function parseDurationToSeconds(txt) {
+  if (!txt) return 0;
+  const parts = String(txt).trim().split(':').map(Number);
+  if (parts.some(isNaN)) return 0;
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  return parts[0] || 0;
+}
+
+function extractVideoRenderers(obj, out = []) {
+  if (!obj || typeof obj !== 'object') return out;
+  if (obj.videoRenderer && obj.videoRenderer.videoId) {
+    const vr = obj.videoRenderer;
+    const vid = vr.videoId;
+    const title =
+      vr.title?.runs?.map(r => r.text).join('') ||
+      vr.title?.simpleText ||
+      'Untitled';
+    const author =
+      vr.ownerText?.runs?.map(r => r.text).join('') ||
+      vr.longBylineText?.runs?.map(r => r.text).join('') ||
+      'YouTube Audio';
+    const durText = vr.lengthText?.simpleText || '';
+    const duration = parseDurationToSeconds(durText);
+    if (/^[a-zA-Z0-9_-]{11}$/.test(vid) && (!duration || (duration >= 35 && duration <= 1800))) {
+      out.push({
+        videoId: vid,
+        title,
+        author: author.replace(' - Topic', ''),
+        duration,
+        thumbnail: `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`
+      });
+    }
+    return out;
+  }
+  if (Array.isArray(obj)) {
+    for (const item of obj) extractVideoRenderers(item, out);
+  } else {
+    for (const key of Object.keys(obj)) {
+      extractVideoRenderers(obj[key], out);
+    }
+  }
+  return out;
+}
+
+async function searchYouTubeDirect(query, limit = 18) {
+  const cacheKey = query.toLowerCase().trim();
+  const hit = searchCache.get(cacheKey);
+  if (hit && hit.expiresAt > Date.now()) return hit.items.slice(0, limit);
+
+  // Method 1: YouTube Innertube WEB Search API
+  try {
+    const res = await fetchWithTimeout(
+      'https://www.youtube.com/youtubei/v1/search?prettyPrint=false',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+          'X-YouTube-Client-Name': '1',
+          'X-YouTube-Client-Version': '2.20250101.00.00',
+          'Origin': 'https://www.youtube.com'
+        },
+        body: JSON.stringify({
+          context: {
+            client: {
+              clientName: 'WEB',
+              clientVersion: '2.20250101.00.00',
+              hl: 'id',
+              gl: 'ID'
+            }
+          },
+          query
+        })
+      },
+      3500
+    );
+    if (res.ok) {
+      const json = await res.json();
+      const raw = extractVideoRenderers(json, []);
+      const seen = new Set();
+      const dedup = raw.filter(it => {
+        if (seen.has(it.videoId)) return false;
+        seen.add(it.videoId);
+        return true;
+      });
+      if (dedup.length > 0) {
+        searchCache.set(cacheKey, { items: dedup, expiresAt: Date.now() + 10 * 60 * 1000 });
+        return dedup.slice(0, limit);
+      }
+    }
+  } catch (_) {}
+
+  // Method 2: YouTube HTML ytInitialData fallback
+  const htmlRes = await fetchWithTimeout(
+    `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&hl=id&gl=ID`,
+    {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+        'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8'
+      }
+    },
+    3800
+  );
+  if (!htmlRes.ok) throw new Error('YT HTML ' + htmlRes.status);
+  const html = await htmlRes.text();
+  const match = html.match(/var ytInitialData = (\{.+?\});<\/script>/);
+  if (!match) throw new Error('No ytInitialData');
+  const parsed = JSON.parse(match[1]);
+  const raw = extractVideoRenderers(parsed, []);
+  const seen = new Set();
+  const dedup = raw.filter(it => {
+    if (seen.has(it.videoId)) return false;
+    seen.add(it.videoId);
+    return true;
+  });
+  if (dedup.length > 0) {
+    searchCache.set(cacheKey, { items: dedup, expiresAt: Date.now() + 10 * 60 * 1000 });
+  }
+  return dedup.slice(0, limit);
+}
+
 async function getVisitorData(videoId) {
   try {
     const res = await fetchWithTimeout(`https://www.youtube.com/embed/${videoId}`, {
       headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/128.0.0.0 Safari/537.36',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
         'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8'
       }
     }, 2000);
@@ -103,7 +226,7 @@ async function resolveInvidiousJson(base, videoId) {
   const best = af.filter(f => f.type.includes('mp4')).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0] || af[0];
   return {
     url: `${base}/latest_version?id=${videoId}&itag=${best.itag || 140}&local=true`,
-    ua: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/128.0 Mobile Safari/537.36'
+    ua: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36'
   };
 }
 
@@ -118,12 +241,11 @@ async function resolvePipedStream(base, videoId) {
   if (!best?.url) throw new Error('Empty Piped');
   return {
     url: best.url,
-    ua: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/128.0 Mobile Safari/537.36'
+    ua: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36'
   };
 }
 
 function buildUpstreamRange(clientRange) {
-  // Generous 6 MB chunk prevents 13-second mid-song stalls while staying safe on Vercel memory
   const MAX_CHUNK = 6291456;
   if (!clientRange) return 'bytes=0-6291455';
   const match = /^bytes=(\d+)-(\d*)$/i.exec(clientRange.trim());
@@ -157,16 +279,27 @@ module.exports = async function handler(req, res) {
 
   if (req.method === 'OPTIONS') return res.status(200).end();
 
-  const { v } = req.query;
+  // Route 1: Fast YouTube Search (?q=...)
+  const { q, v } = req.query;
+  if (q && String(q).trim()) {
+    try {
+      const items = await searchYouTubeDirect(String(q).trim(), 18);
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      return res.status(200).json({ items });
+    } catch (err) {
+      return res.status(200).json({ items: [], error: String(err?.message || err) });
+    }
+  }
+
+  // Route 2: Audio Stream Proxy (?v=...) for Offline Download
   if (!v || !/^[a-zA-Z0-9_-]{11}$/.test(v)) {
-    return res.status(400).json({ error: 'Invalid videoId' });
+    return res.status(400).json({ error: 'Invalid videoId or query' });
   }
 
   try {
     const boundedRange = buildUpstreamRange(req.headers.range);
     let workingUpstream = null;
 
-    // 1. Instant 0ms cache hit for subsequent range chunks & seeking (prevents 00:13 freeze!)
     const cached = streamCache.get(v);
     if (cached && cached.expiresAt > Date.now()) {
       try {
@@ -176,7 +309,6 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    // 2. Parallel race across Innertube + Invidious + Piped if not cached
     if (!workingUpstream) {
       const visitorData = await getVisitorData(v);
       const clients = [
@@ -184,15 +316,7 @@ module.exports = async function handler(req, res) {
           clientName: 'WEB_EMBEDDED_PLAYER',
           clientVersion: '1.20241201.00.00',
           headerId: '56',
-          userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/128.0.0.0 Safari/537.36',
-          bodyExtra: {},
-          thirdParty: { embedUrl: 'https://www.youtube.com/' }
-        },
-        {
-          clientName: 'TVHTML5_SIMPLY_EMBEDDED_PLAYER',
-          clientVersion: '2.0',
-          headerId: '85',
-          userAgent: 'Mozilla/5.0 (SMART-TV; Linux; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/5.0 TV Safari/537.36',
+          userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
           bodyExtra: {},
           thirdParty: { embedUrl: 'https://www.youtube.com/' }
         },
