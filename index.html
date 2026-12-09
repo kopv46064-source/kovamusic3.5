@@ -1420,13 +1420,20 @@
     let activeObjectUrl = null;
     let suggestTimer = null;
 
-    // --- DUAL ENGINE STATE (Official YouTube IFrame API + Native HTML5 Audio) ---
+    // Tiny valid silent WAV used solely to unlock <audio> synchronously inside a user tap gesture
+    const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+    let audioUnlocked = false;
+
+    // --- DUAL ENGINE STATE (Background HTML5 <audio> Primary + YouTube IFrame Safety Net) ---
     let ytPlayer = null;
     let ytReady = false;
     let pendingYtVideoId = null;
-    let activeEngine = 'none'; // 'youtube' | 'audio' | 'none'
+    let activeEngine = 'none'; // 'audio' | 'youtube' | 'none'
     let ytProgressTimer = null;
     let ytRetriedIds = new Set();
+    let playbackStallGuard = null;
+    let lastCheckedTime = -1;
+    let stallStrikes = 0;
 
     const PIPED_NODES = [
       'https://pipedapi.kavin.rocks',
@@ -1439,7 +1446,8 @@
       'https://inv.nadeko.net',
       'https://invidious.nerdvpn.de',
       'https://iv.datura.network',
-      'https://invidious.private.coffee'
+      'https://invidious.private.coffee',
+      'https://yt.artemislena.eu'
     ];
 
     const SAAVN_NODES = [
@@ -1488,7 +1496,28 @@
       playToken: 0
     };
 
-    // --- 0. YOUTUBE IFRAME ENGINE INITIALIZATION ---
+    // Unlock HTML5 <audio> synchronously inside user tap so async stream URLs play & survive backgrounding
+    function unlockHtmlAudioOnGesture() {
+      if (audioUnlocked) return;
+      try {
+        audio.src = SILENT_WAV;
+        const p = audio.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            audioUnlocked = true;
+          }).catch(() => {});
+        }
+      } catch (_) {}
+    }
+
+    // Keep background audio alive if browser/WebView tries to pause <audio> when leaving the app
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && activeEngine === 'audio' && state.isPlaying && audio.paused && audio.src) {
+        audio.play().catch(() => {});
+      }
+    });
+
+    // --- 0. YOUTUBE IFRAME SAFETY NET (Used only if no background <audio> stream exists) ---
     function loadYouTubeIframeAPI() {
       if (window.YT && window.YT.Player) {
         createYTPlayer();
@@ -1533,13 +1562,10 @@
           },
           onStateChange: (e) => {
             if (activeEngine !== 'youtube') return;
-            const track = state.queue[state.currentIndex];
             if (e.data === YT.PlayerState.PLAYING) {
               state.isPlaying = true;
               document.body.classList.add('is-playing');
-              if (track) {
-                document.getElementById('fpTelemetry').textContent = `ORBIT // ${track.source || 'FULL'} STREAM`;
-              }
+              document.getElementById('fpTelemetry').textContent = 'ORBIT // FOREGROUND STREAM';
               updatePlayerUI();
             } else if (e.data === YT.PlayerState.BUFFERING) {
               document.getElementById('fpTelemetry').textContent = 'ORBIT // BUFFERING...';
@@ -1556,11 +1582,10 @@
               }
             }
           },
-          onError: async (e) => {
+          onError: async () => {
             if (activeEngine !== 'youtube') return;
             const track = state.queue[state.currentIndex];
             if (!track) return;
-            // Error 101/150 = uploader blocked embed; 100/2 = unavailable -> auto-find embeddable audio or CDN version
             await recoverBlockedYouTubeTrack(track, state.playToken);
           }
         }
@@ -1598,12 +1623,11 @@
     }
 
     function stopHtmlAudio() {
+      clearInterval(playbackStallGuard);
       audio.onerror = null;
       audio.onloadedmetadata = null;
       try {
         audio.pause();
-        audio.removeAttribute('src');
-        audio.load();
       } catch (_) {}
     }
 
@@ -1712,7 +1736,7 @@
       state.djFeed = djYt.status === 'fulfilled' && djYt.value.length ? djYt.value : [];
       const indoFullYt = indoYt.status === 'fulfilled' ? indoYt.value : [];
       const indoFullSvn = indoSaavn.status === 'fulfilled' ? indoSaavn.value : [];
-      state.indoHits = [...indoFullYt, ...indoFullSvn];
+      state.indoHits = [...indoFullSvn, ...indoFullYt];
       if (!state.indoHits.length) {
         state.indoHits = await searchItunesTracks(indoPick, 8);
       }
@@ -1720,7 +1744,7 @@
       state.trendingTracks = audTrend.status === 'fulfilled' ? audTrend.value : [];
       const underList = audUnder.status === 'fulfilled' ? audUnder.value : [];
 
-      state.discoverTracks = interleaveMulti([state.djFeed, state.indoHits, underList, state.trendingTracks]).slice(0, 28);
+      state.discoverTracks = interleaveMulti([state.indoHits, state.djFeed, underList, state.trendingTracks]).slice(0, 28);
       state.fresh = true;
       render();
     }
@@ -2002,25 +2026,26 @@
       render();
 
       try {
-        const [ytRes, saavnRes, audiusRes, itunesRes, lyricMatch] = await Promise.all([
-          searchYouTubeHybrid(clean, 16),
+        const [saavnRes, ytRes, audiusRes, itunesRes, lyricMatch] = await Promise.all([
           searchSaavnTracks(clean, 10),
+          searchYouTubeHybrid(clean, 16),
           searchAudiusTracks(clean, 10),
           searchItunesTracks(clean, 8),
           clean.split(/\s+/).length >= 3 ? resolveSongFromLyric(clean) : Promise.resolve(null)
         ]);
 
-        const fullTracks = interleaveMulti([ytRes, saavnRes, audiusRes]);
+        // Interleave Saavn 320K + Audius + YT so background-ready tracks appear right at the top
+        const fullTracks = interleaveMulti([saavnRes, ytRes, audiusRes]);
         let combined = fullTracks.length >= 3 ? [...fullTracks, ...itunesRes.slice(0, 3)] : [...fullTracks, ...itunesRes];
 
         if (lyricMatch && fullTracks.length < 3) {
           state.resolvedLyricMatch = lyricMatch;
           const resolvedQuery = `${lyricMatch.title} ${lyricMatch.artist}`;
-          const [yt2, svn2] = await Promise.all([
-            searchYouTubeHybrid(resolvedQuery, 10),
-            searchSaavnTracks(resolvedQuery, 6)
+          const [svn2, yt2] = await Promise.all([
+            searchSaavnTracks(resolvedQuery, 6),
+            searchYouTubeHybrid(resolvedQuery, 10)
           ]);
-          combined = [...yt2, ...svn2, ...combined];
+          combined = [...svn2, ...yt2, ...combined];
         }
 
         const seen = new Set();
@@ -2077,7 +2102,7 @@
         showToast('Lagu ini sudah tersimpan di Offline!');
         return;
       }
-      const targetUrl = track.videoId ? `/api/stream?v=${track.videoId}` : track.url;
+      const targetUrl = (activeEngine === 'audio' && track.url) ? track.url : (track.videoId ? `/api/stream?v=${track.videoId}` : track.url);
       if (!targetUrl) {
         showToast('Putar lagu dulu sampai stream siap');
         return;
@@ -2103,8 +2128,9 @@
       }
     }
 
-    // --- 3. SYNCHRONOUS DUAL-ENGINE PLAYER & AUTO-RECOVERY ---
+    // --- 3. BACKGROUND-FIRST DUAL-ENGINE PLAYER ---
     function playFromList(list, index) {
+      unlockHtmlAudioOnGesture();
       state.queue = [...list];
       state.currentIndex = index;
       loadAndPlayCurrent();
@@ -2124,17 +2150,130 @@
       if (totEl) totEl.textContent = '--:--';
     }
 
+    function cleanQueryForMatch(title, artist) {
+      const cleanT = String(title || '')
+        .replace(/\(.*?\)|\[.*?\]|\|.*/g, '')
+        .replace(/official|video|mv|hd|4k|lyrics|lirik|audio/gi, '')
+        .trim();
+      const cleanA = String(artist || '').replace(/YouTube Audio/gi, '').trim();
+      return `${cleanT} ${cleanA}`.trim();
+    }
+
+    async function resolveBackgroundAudioForTrack(track) {
+      const q = cleanQueryForMatch(track.title, track.artist);
+      const isDjOrRemix = /dj|remix|jedag|jedug|koplo|slowed|reverb|mashup|breakbeat|tiktok|phonk/i.test(track.title);
+
+      const candidates = [];
+
+      // 1. Direct CDN match (Saavn 320K / Audius FULL) — skip for niche TikTok remixes unless exact title matches
+      if (!isDjOrRemix && q.length >= 3) {
+        candidates.push(
+          searchSaavnTracks(q, 3).then(list => {
+            if (!list.length) throw new Error('No Saavn');
+            return { url: list[0].url, source: '320K' };
+          })
+        );
+        candidates.push(
+          searchAudiusTracks(q, 3).then(list => {
+            if (!list.length) throw new Error('No Audius');
+            return { url: list[0].url, source: 'FULL' };
+          })
+        );
+      }
+
+      // 2. Server-resolved direct Invidious/Piped proxy stream (works for ALL YouTube & DJ Remix tracks!)
+      if (track.videoId) {
+        candidates.push(
+          fetch(`/api/stream?resolve=${encodeURIComponent(track.videoId)}`)
+            .then(r => r.json())
+            .then(j => {
+              if (!j.url) throw new Error('No resolved proxy');
+              return { url: j.url, source: track.isRemix ? 'REMIX' : 'FULL' };
+            })
+        );
+
+        // 3. Direct client-side Invidious proxy stream
+        for (const inv of INVIDIOUS_NODES.slice(0, 3)) {
+          const proxyDirect = `${inv}/latest_version?id=${track.videoId}&itag=140&local=true`;
+          candidates.push(
+            fetch(proxyDirect, { headers: { Range: 'bytes=0-32767' } }).then(r => {
+              const ct = (r.headers.get('content-type') || '').toLowerCase();
+              if ((r.ok || r.status === 206) && !ct.includes('html') && !ct.includes('json')) {
+                return { url: proxyDirect, source: track.isRemix ? 'REMIX' : 'FULL' };
+              }
+              throw new Error('Inv direct fail');
+            })
+          );
+        }
+
+        // 4. Vercel /api/stream proxy fallback
+        const vercelProxy = `/api/stream?v=${encodeURIComponent(track.videoId)}`;
+        candidates.push(
+          fetch(vercelProxy, { headers: { Range: 'bytes=0-32767' } }).then(r => {
+            const ct = (r.headers.get('content-type') || '').toLowerCase();
+            if ((r.ok || r.status === 206) && !ct.includes('html') && !ct.includes('json')) {
+              return { url: vercelProxy, source: track.isRemix ? 'REMIX' : 'FULL' };
+            }
+            throw new Error('Vercel proxy fail');
+          })
+        );
+      }
+
+      // Strict 3.2-second race budget so playback always starts fast
+      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('BG race timeout')), 3200));
+      return Promise.race([Promise.any(candidates), timeoutPromise]);
+    }
+
+    function startPlaybackStallGuard(track, playToken) {
+      clearInterval(playbackStallGuard);
+      lastCheckedTime = -1;
+      stallStrikes = 0;
+
+      playbackStallGuard = setInterval(() => {
+        if (state.playToken !== playToken || activeEngine !== 'audio') {
+          clearInterval(playbackStallGuard);
+          return;
+        }
+        if (!state.isPlaying || audio.paused || !audio.duration) {
+          stallStrikes = 0;
+          return;
+        }
+        if (Math.abs(audio.currentTime - lastCheckedTime) < 0.15) {
+          stallStrikes++;
+          if (stallStrikes >= 3 && track.videoId) {
+            stallStrikes = 0;
+            startYouTubeFallback(track, playToken);
+          }
+        } else {
+          stallStrikes = 0;
+        }
+        lastCheckedTime = audio.currentTime;
+      }, 2000);
+    }
+
+    function startYouTubeFallback(track, playToken) {
+      if (state.playToken !== playToken || !track.videoId) return;
+      stopHtmlAudio();
+      activeEngine = 'youtube';
+      document.getElementById('fpTelemetry').textContent = 'ORBIT // FOREGROUND STREAM';
+      startYtProgressLoop();
+
+      if (ytReady && ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
+        ytPlayer.loadVideoById({ videoId: track.videoId, startSeconds: 0 });
+        ytPlayer.unMute();
+        ytPlayer.setVolume(100);
+        ytPlayer.playVideo();
+      } else {
+        pendingYtVideoId = track.videoId;
+      }
+      updateMediaSession(track);
+    }
+
     async function recoverBlockedYouTubeTrack(track, playToken) {
       if (state.playToken !== playToken) return;
       document.getElementById('fpTelemetry').textContent = 'ORBIT // SWITCHING MIRROR...';
 
-      const cleanTitle = track.title
-        .replace(/\(.*?\)|\[.*?\]|\|.*/g, '')
-        .replace(/official|video|mv|hd|4k/gi, '')
-        .trim();
-      const q = cleanTitle.length >= 3 ? cleanTitle : track.title;
-
-      // 1. Try finding an embeddable audio/lyric upload on YouTube first
+      const q = cleanQueryForMatch(track.title, '') || track.title;
       if (!ytRetriedIds.has(track.videoId)) {
         ytRetriedIds.add(track.videoId);
         const altYt = await searchYouTubeHybrid(`${q} audio`, 5);
@@ -2148,7 +2287,6 @@
         }
       }
 
-      // 2. Fallback to Direct CDN (Saavn 320K / Audius / iTunes)
       const [svnAlt, audAlt, itnAlt] = await Promise.all([
         searchSaavnTracks(q, 2),
         searchAudiusTracks(q, 2),
@@ -2169,7 +2307,7 @@
       }
     }
 
-    function loadAndPlayCurrent() {
+    async function loadAndPlayCurrent() {
       const track = state.queue[state.currentIndex];
       if (!track) return;
 
@@ -2188,54 +2326,77 @@
       render();
       fetchSyncedLyrics(track.title, track.artist);
 
-      // ENGINE A: YouTube / DJ TikTok / Remix -> Official YT.Player (synchronous inside tap gesture!)
-      if (!track.isLocal && track.videoId) {
-        stopHtmlAudio();
-        activeEngine = 'youtube';
-        document.getElementById('fpTelemetry').textContent = 'ORBIT // CONNECTING AUDIO...';
-        startYtProgressLoop();
-
-        if (ytReady && ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
-          ytPlayer.loadVideoById({ videoId: track.videoId, startSeconds: 0 });
-          ytPlayer.unMute();
-          ytPlayer.setVolume(100);
-          ytPlayer.playVideo();
-        } else {
-          pendingYtVideoId = track.videoId;
-        }
-        updateMediaSession(track);
-        return;
-      }
-
-      // ENGINE B: Local Offline MP3 or Direct CDN (Saavn 320K / Audius / iTunes / URL)
-      stopYtPlayer();
-      activeEngine = 'audio';
-
+      // CASE 1: Local Offline MP3 File -> Instant Background <audio>
       if (track.isLocal && track.blob) {
+        stopYtPlayer();
+        activeEngine = 'audio';
         activeObjectUrl = URL.createObjectURL(track.blob);
         audio.src = activeObjectUrl;
         setupLocalAnalyser();
-      } else {
-        document.getElementById('fpTelemetry').textContent = `ORBIT // ${track.source || '320K'} STREAM`;
-        audio.src = track.url;
+        audio.play().then(() => {
+          if (state.playToken !== playToken) return;
+          state.isPlaying = true;
+          updatePlayerUI();
+          updateMediaSession(track);
+        }).catch(() => {});
+        return;
       }
 
-      audio.onerror = () => {
-        if (state.playToken !== playToken || activeEngine !== 'audio') return;
-        showToast('Stream gagal dimuat, lanjut ke lagu berikutnya...');
-        setTimeout(() => { if (state.playToken === playToken) nextTrack(); }, 1000);
-      };
+      // CASE 2: Direct CDN Track (Saavn 320K / Audius FULL / iTunes / URL) -> Instant Background <audio>
+      if (!track.videoId && track.url) {
+        stopYtPlayer();
+        activeEngine = 'audio';
+        document.getElementById('fpTelemetry').textContent = `ORBIT // BG-AUDIO [${track.source || '320K'}]`;
+        audio.src = track.url;
+        audio.onerror = () => {
+          if (state.playToken !== playToken) return;
+          showToast('Stream gagal dimuat, lanjut ke lagu berikutnya...');
+          setTimeout(() => { if (state.playToken === playToken) nextTrack(); }, 1000);
+        };
+        audio.play().then(() => {
+          if (state.playToken !== playToken) return;
+          state.isPlaying = true;
+          updatePlayerUI();
+          updateMediaSession(track);
+          startPlaybackStallGuard(track, playToken);
+        }).catch(() => {});
+        return;
+      }
 
-      audio.play().then(() => {
+      // CASE 3: YouTube / DJ Remix Track -> Race Background <audio> Streams FIRST, fallback to YT.Player if blocked
+      stopYtPlayer();
+      activeEngine = 'audio';
+      document.getElementById('fpTelemetry').textContent = 'ORBIT // SYNCING BG-AUDIO...';
+
+      try {
+        const bgStream = await resolveBackgroundAudioForTrack(track);
+        if (state.playToken !== playToken) return;
+        track.url = bgStream.url;
+        track.source = bgStream.source;
+
+        audio.onerror = () => {
+          if (state.playToken !== playToken) return;
+          startYouTubeFallback(track, playToken);
+        };
+
+        audio.src = bgStream.url;
+        await audio.play();
         if (state.playToken !== playToken) return;
         state.isPlaying = true;
+        document.getElementById('fpTelemetry').textContent = `ORBIT // BG-AUDIO [${bgStream.source}]`;
         updatePlayerUI();
         updateMediaSession(track);
-      }).catch(() => {});
+        startPlaybackStallGuard(track, playToken);
+      } catch (_) {
+        // Fallback to YouTube IFrame Player so obscure remixes still play cleanly
+        startYouTubeFallback(track, playToken);
+      }
     }
 
     function togglePlay() {
       if (state.currentIndex === -1) return;
+      unlockHtmlAudioOnGesture();
+
       if (activeEngine === 'youtube') {
         if (!ytReady || !ytPlayer) return;
         const st = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
@@ -2264,6 +2425,7 @@
 
     function nextTrack() {
       if (!state.queue.length) return;
+      unlockHtmlAudioOnGesture();
       if (state.shuffle) {
         state.currentIndex = Math.floor(Math.random() * state.queue.length);
       } else if (state.currentIndex + 1 < state.queue.length) {
@@ -2280,6 +2442,7 @@
 
     function prevTrack() {
       if (!state.queue.length) return;
+      unlockHtmlAudioOnGesture();
       const curTime = activeEngine === 'youtube' && ytReady && ytPlayer?.getCurrentTime
         ? ytPlayer.getCurrentTime()
         : audio.currentTime;
@@ -2356,8 +2519,10 @@
       document.body.classList.add('is-playing');
       const track = state.queue[state.currentIndex];
       if (track) {
-        document.getElementById('fpTelemetry').textContent = `ORBIT // ${track.isLocal ? 'LOCAL FILE' : (track.source || '320K')} STREAM`;
+        document.getElementById('fpTelemetry').textContent = `ORBIT // BG-AUDIO [${track.isLocal ? 'LOCAL' : (track.source || '320K')}]`;
+        updateMediaSession(track);
       }
+      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
       updatePlayerUI();
     });
 
@@ -2369,23 +2534,55 @@
 
     audio.addEventListener('pause', () => {
       if (activeEngine !== 'audio') return;
+      // Ignore involuntary pauses caused by switching apps when user didn't tap pause
+      if (document.hidden && state.isPlaying && audio.src && audio.src !== SILENT_WAV) {
+        audio.play().catch(() => {});
+        return;
+      }
       state.isPlaying = false;
       document.body.classList.remove('is-playing');
+      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
       updatePlayerUI();
     });
 
     function updateMediaSession(track) {
       if ('mediaSession' in navigator) {
+        const art = track.cover
+          ? [
+              { src: track.cover, sizes: '96x96', type: 'image/jpeg' },
+              { src: track.cover, sizes: '256x256', type: 'image/jpeg' },
+              { src: track.cover, sizes: '512x512', type: 'image/jpeg' }
+            ]
+          : [];
         navigator.mediaSession.metadata = new MediaMetadata({
           title: track.title,
           artist: track.artist,
           album: 'KovMusic',
-          artwork: track.cover ? [{ src: track.cover, sizes: '512x512', type: 'image/jpeg' }] : []
+          artwork: art
         });
-        navigator.mediaSession.setActionHandler('play', togglePlay);
-        navigator.mediaSession.setActionHandler('pause', togglePlay);
+        navigator.mediaSession.playbackState = state.isPlaying ? 'playing' : 'paused';
+        navigator.mediaSession.setActionHandler('play', () => {
+          if (activeEngine === 'audio') {
+            audio.play().catch(() => {});
+            state.isPlaying = true;
+            updatePlayerUI();
+          } else {
+            togglePlay();
+          }
+        });
+        navigator.mediaSession.setActionHandler('pause', () => {
+          state.isPlaying = false;
+          if (activeEngine === 'audio') audio.pause();
+          else if (ytReady && ytPlayer?.pauseVideo) ytPlayer.pauseVideo();
+          updatePlayerUI();
+        });
         navigator.mediaSession.setActionHandler('previoustrack', prevTrack);
         navigator.mediaSession.setActionHandler('nexttrack', nextTrack);
+        try {
+          navigator.mediaSession.setActionHandler('seekto', (details) => {
+            if (details.seekTime != null) seekToSeconds(details.seekTime);
+          });
+        } catch (_) {}
       }
     }
 
@@ -2517,9 +2714,9 @@
         btn.textContent = `Timer: ${state.sleepMinutes}m`;
         showToast(`Musik akan mati dalam ${state.sleepMinutes} menit`);
         state.sleepTimeout = setTimeout(() => {
+          state.isPlaying = false;
           if (activeEngine === 'youtube' && ytReady && ytPlayer?.pauseVideo) ytPlayer.pauseVideo();
           audio.pause();
-          state.isPlaying = false;
           updatePlayerUI();
           state.sleepMinutes = 0;
           btn.textContent = 'Timer: off';
@@ -2772,9 +2969,9 @@
               </svg>
               <div class="hero-disc disc"></div>
             </div>
-            <div class="hero-sys">SYS.AUDIO // DUAL-CORE ENGINE</div>
+            <div class="hero-sys">SYS.AUDIO // BACKGROUND ENGINE</div>
             <h1>Putar apa ${(h => h < 11 ? 'pagi' : h < 15 ? 'siang' : h < 18 ? 'sore' : 'malam')(new Date().getHours())} ini?</h1>
-            <p>[${state.localTracks.length} offline • dj, indo &amp; global ready]</p>
+            <p>[${state.localTracks.length} offline • background play ready]</p>
             <div class="hero-actions">
               <button class="primary-btn" onclick="switchTab('search')">Cari lagu / DJ</button>
               <button class="ghost-btn" onclick="document.getElementById('fileInput').click()">Impor MP3</button>
