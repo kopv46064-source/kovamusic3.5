@@ -3,32 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#050609" />
+  <meta name="theme-color" content="#000000" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>KovaTheGreat // KovMusic &amp; LyriCode IDE</title>
+  <title>KovaTheGreat // DECK-08 Audio &amp; LyriCode</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Syne:wght@700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
   <style>
     :root {
-      --bg: #050609;
-      --surface: #0b0e17;
-      --surface-2: #111625;
-      --surface-hi: #161d30;
-      --border: rgba(255, 255, 255, 0.08);
-      --border-hi: rgba(56, 189, 248, 0.42);
-      --text: #f8fafc;
-      --muted: #8492ab;
-      --accent: #38bdf8;
-      --accent-2: #a855f7;
-      --pink: #f472b6;
-      --gold: #fbbf24;
-      --coral: #fb7185;
-      --emerald: #34d399;
-      --accent-soft: rgba(56, 189, 248, 0.14);
-      --ink: #04060a;
+      --bg: #000000;
+      --chassis: #09090b;
+      --panel: #101014;
+      --panel-hi: #18181f;
+      --line: #222229;
+      --line-hi: #363642;
+      --text: #f4f4f6;
+      --muted: #7e7e8f;
+      --amber: #ff5500;
+      --amber-glow: rgba(255, 85, 0, 0.26);
+      --volt: #ccff00;
+      --volt-dim: rgba(204, 255, 0, 0.14);
+      --crimson: #ff2e55;
+      --ink: #050507;
       --safe-top: env(safe-area-inset-top, 12px);
       --safe-bottom: env(safe-area-inset-bottom, 12px);
-      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --tactile: cubic-bezier(0.2, 0.9, 0.3, 1);
     }
 
     * {
@@ -40,49 +39,29 @@
     }
 
     body {
-      font-family: 'Instrument Sans', -apple-system, sans-serif;
+      font-family: 'Space Grotesk', -apple-system, sans-serif;
       background-color: var(--bg);
+      background-image: radial-gradient(#1b1b22 1px, transparent 1px);
+      background-size: 20px 20px;
       color: var(--text);
       height: 100dvh;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      position: relative;
     }
 
-    /* Hardware-accelerated Live Coding Canvas */
-    #bgCodeCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 0;
-      pointer-events: none;
-      opacity: 0.78;
-    }
-
-    .ambient-vignette {
-      position: fixed;
-      inset: 0;
-      z-index: 1;
-      pointer-events: none;
-      background:
-        radial-gradient(circle at 12% 6%, rgba(56, 189, 248, 0.13), transparent 42%),
-        radial-gradient(circle at 88% 22%, rgba(168, 85, 247, 0.12), transparent 44%),
-        linear-gradient(180deg, rgba(5, 6, 9, 0.32) 0%, rgba(5, 6, 9, 0.85) 100%);
-    }
-
-    header, main, .mini-player, nav.bottom-nav, .full-player, .modal-backdrop, .toast {
-      position: relative;
-      z-index: 5;
-    }
-
-    /* Smooth, GPU-Friendly Interactive Animations on All Buttons & Cards */
-    button, .track-item, .lyricode-pill {
+    /* ============================================================
+       TACTILE HARDWARE SWITCH & BUTTON SYSTEM
+       ============================================================ */
+    button, .track-row, .lyricode-strip {
       position: relative;
       overflow: hidden;
       touch-action: manipulation;
-      transition: transform 0.2s var(--spring), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      transition:
+        transform 0.16s var(--tactile),
+        background-color 0.18s ease,
+        border-color 0.18s ease,
+        box-shadow 0.18s ease;
     }
 
     button {
@@ -90,124 +69,104 @@
       color: inherit;
     }
 
-    button::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(120deg, transparent 20%, rgba(255, 255, 255, 0.14) 50%, transparent 80%);
-      transform: translateX(-120%);
-      transition: transform 0.45s ease;
-      pointer-events: none;
+    button:active, .track-row:active, .lyricode-strip:active {
+      transform: translateY(2px) scale(0.965);
     }
 
-    button:hover::after, button:active::after {
-      transform: translateX(120%);
-    }
-
-    button:active, .track-item:active, .lyricode-pill:active {
-      transform: scale(0.955);
-    }
-
-    .tap-ripple {
+    .tap-flash {
       position: absolute;
       border-radius: 50%;
       transform: scale(0);
-      background: radial-gradient(circle, rgba(255, 255, 255, 0.45) 0%, rgba(56, 189, 248, 0.3) 55%, transparent 75%);
+      background: radial-gradient(circle, rgba(255, 85, 0, 0.45) 0%, rgba(204, 255, 0, 0.2) 55%, transparent 75%);
       pointer-events: none;
-      animation: rippleWave 0.48s ease-out forwards;
-      z-index: 20;
+      animation: flashOut 0.42s ease-out forwards;
+      z-index: 15;
     }
 
-    @keyframes rippleWave {
+    @keyframes flashOut {
       to {
-        transform: scale(2.8);
+        transform: scale(2.6);
         opacity: 0;
       }
     }
 
-    h1, h3, .brand, .section-title, .track-title, .fp-title {
-      font-family: 'Bricolage Grotesque', sans-serif;
-    }
-
-    /* Header (Only fixed bar using blur) */
+    /* Top Hardware Telemetry Bar */
     header {
       padding: calc(var(--safe-top) + 10px) 16px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: rgba(5, 6, 9, 0.86);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.92);
+      border-bottom: 1px solid var(--line);
       z-index: 15;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 10px;
+    }
+
+    .led-beacon {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #3f3f4a;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8);
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+
+    body.is-playing .led-beacon {
+      background: var(--amber);
+      box-shadow: 0 0 10px var(--amber), 0 0 20px var(--amber);
+      animation: ledPulse 1.1s infinite alternate;
+    }
+
+    @keyframes ledPulse {
+      from { opacity: 0.7; }
+      to { opacity: 1; }
+    }
+
+    .brand-title {
+      font-family: 'Syne', sans-serif;
       font-weight: 800;
-      font-size: 1.12rem;
+      font-size: 1.08rem;
       letter-spacing: -0.03em;
+      color: #ffffff;
     }
 
-    .brand-name {
-      background: linear-gradient(90deg, #ffffff 0%, #38bdf8 52%, #e879f9 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .brand-tag {
+    .brand-badge {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.6rem;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 6px;
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.32);
-      color: var(--accent);
+      font-size: 0.58rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--panel-hi);
+      border: 1px solid var(--line-hi);
+      color: var(--volt);
+      letter-spacing: 0.04em;
     }
 
     .header-actions { display: flex; gap: 8px; }
 
-    .eq {
-      display: flex;
-      align-items: flex-end;
-      gap: 2.5px;
-      height: 15px;
-      width: 15px;
-    }
-
-    .eq i {
-      flex: 1;
-      height: 100%;
-      background: linear-gradient(180deg, var(--accent), var(--pink));
-      border-radius: 2px;
-      transform: scaleY(0.35);
-    }
-
-    body.is-playing .eq i { animation: eq 0.72s ease-in-out infinite; }
-    .eq i:nth-child(2) { animation-delay: -0.24s; }
-    .eq i:nth-child(3) { animation-delay: -0.48s; }
-
-    .icon-btn {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      width: 39px;
-      height: 39px;
-      border-radius: 12px;
+    .hw-btn {
+      background: var(--panel);
+      border: 1px solid var(--line-hi);
+      box-shadow: 0 2px 0 #000, inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
       display: grid;
       place-items: center;
       cursor: pointer;
       flex-shrink: 0;
     }
 
-    .icon-btn.accent {
-      background: linear-gradient(135deg, #38bdf8, #818cf8);
-      color: var(--ink);
-      border: 0;
-      border-radius: 50%;
-      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.35);
+    .hw-btn.amber {
+      background: var(--amber);
+      border-color: #ff7733;
+      color: #000000;
+      box-shadow: 0 3px 14px var(--amber-glow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
     }
 
     .i-pause { display: none; }
@@ -224,350 +183,293 @@
 
     main::-webkit-scrollbar { display: none; }
 
-    /* Creator IDE Banner */
-    .ide-card {
-      border-radius: 18px;
-      margin-bottom: 16px;
-      background: linear-gradient(145deg, #0f1422, #090c14);
-      border: 1px solid rgba(56, 189, 248, 0.26);
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+    /* ============================================================
+       RELATIVISTIC BLACK HOLE AUDIO DECK (HERO)
+       ============================================================ */
+    .deck-unit {
+      background: var(--chassis);
+      border: 1px solid var(--line-hi);
+      border-radius: 14px;
+      margin-bottom: 14px;
       overflow: hidden;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.85);
     }
 
-    .ide-bar {
-      padding: 9px 14px;
-      background: rgba(255, 255, 255, 0.025);
-      border-bottom: 1px solid var(--border);
+    .deck-top-strip {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      padding: 7px 12px;
+      background: #0d0d11;
+      border-bottom: 1px solid var(--line);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.6rem;
+      color: var(--muted);
     }
 
-    .window-dots {
+    .deck-top-strip strong {
+      color: var(--volt);
+      font-weight: 700;
+    }
+
+    .deck-stage {
+      position: relative;
+      height: 158px;
+      background: #030305;
+      border-bottom: 1px solid var(--line);
+      overflow: hidden;
+    }
+
+    #blackHoleCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .deck-overlay {
+      position: absolute;
+      inset: 0;
+      padding: 14px 16px;
       display: flex;
-      align-items: center;
-      gap: 6px;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
     }
 
-    .window-dots span {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-    }
-
-    .dot-r { background: #ff5f56; }
-    .dot-y { background: #ffbd2e; }
-    .dot-g { background: #27c93f; }
-
-    .ide-path {
+    .deck-kicker {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.65rem;
-      color: var(--accent);
+      font-size: 0.62rem;
+      color: var(--amber);
+      font-weight: 700;
+      letter-spacing: 0.06em;
     }
 
-    .ide-body { padding: 15px 17px 17px; }
-
-    .code-snippet {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.71rem;
-      line-height: 1.55;
-      color: #94a3b8;
-      margin-bottom: 10px;
-      background: #06080e;
-      border: 1px solid rgba(56, 189, 248, 0.14);
-      padding: 8px 11px;
-      border-radius: 10px;
-    }
-
-    .tok-kw { color: var(--pink); font-weight: 600; }
-    .tok-fn { color: var(--accent); }
-    .tok-str { color: var(--emerald); }
-    .tok-num { color: var(--gold); }
-
-    .ide-body h1 {
-      font-size: 1.46rem;
-      line-height: 1.12;
+    .deck-headline {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.42rem;
+      font-weight: 800;
+      line-height: 1.08;
       letter-spacing: -0.03em;
-      font-weight: 800;
-      margin-bottom: 14px;
+      max-width: 240px;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95);
     }
 
-    .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .deck-controls-row {
+      padding: 11px 12px;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr auto;
+      gap: 8px;
+      background: var(--panel);
+    }
 
-    .primary-btn {
-      background: linear-gradient(135deg, #38bdf8, #818cf8);
-      color: var(--ink);
-      font-weight: 800;
-      font-size: 0.81rem;
-      border: 0;
-      padding: 10px 15px;
-      border-radius: 11px;
+    .key-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 11px 12px;
+      border-radius: 8px;
+      background: var(--panel-hi);
+      border: 1px solid var(--line-hi);
+      box-shadow: 0 2px 0 #000, inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      color: var(--text);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.25);
+      white-space: nowrap;
     }
 
-    .ghost-btn {
-      font-family: 'JetBrains Mono', monospace;
-      background: var(--surface-2);
-      border: 1px solid rgba(56, 189, 248, 0.22);
-      font-weight: 600;
-      font-size: 0.74rem;
-      padding: 10px 13px;
-      border-radius: 11px;
-      cursor: pointer;
-      color: #e2e8f0;
+    .key-btn.primary {
+      background: var(--amber);
+      border-color: #ff7a33;
+      color: #000000;
+      font-weight: 800;
+      box-shadow: 0 3px 0 #7a2600, 0 0 18px var(--amber-glow);
     }
 
-    /* Quick Vibe Strip */
-    .chip-strip {
+    /* Filter Switch Strip */
+    .switch-strip {
       display: flex;
-      gap: 7px;
+      gap: 6px;
       overflow-x: auto;
-      padding: 2px 0 8px;
-      margin-bottom: 12px;
+      padding: 2px 0 10px;
+      margin-bottom: 10px;
       scrollbar-width: none;
     }
 
-    .chip-strip::-webkit-scrollbar { display: none; }
+    .switch-strip::-webkit-scrollbar { display: none; }
 
-    .query-chip {
+    .switch-pill {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.69rem;
-      font-weight: 600;
-      padding: 7px 12px;
-      border-radius: 10px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: #cbd5e1;
+      font-size: 0.67rem;
+      font-weight: 700;
+      padding: 7px 11px;
+      border-radius: 7px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      color: var(--muted);
       white-space: nowrap;
       cursor: pointer;
       flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
-    .query-chip.active {
-      background: rgba(56, 189, 248, 0.16);
-      border-color: var(--accent);
+    .switch-pill .dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #32323d;
+    }
+
+    .switch-pill.active {
+      background: var(--panel-hi);
+      border-color: var(--amber);
       color: #ffffff;
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.22);
+    }
+
+    .switch-pill.active .dot {
+      background: var(--amber);
+      box-shadow: 0 0 6px var(--amber);
     }
 
     /* Section Header */
-    .section-title {
-      font-size: 1rem;
-      font-weight: 700;
-      margin: 4px 0 10px;
+    .sec-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      margin: 4px 0 9px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--line);
     }
 
-    .section-prefix {
+    .sec-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.96rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .sec-num {
       font-family: 'JetBrains Mono', monospace;
-      color: var(--pink);
-      font-size: 0.8rem;
-      margin-right: 6px;
+      font-size: 0.66rem;
+      color: var(--amber);
+      background: rgba(255, 85, 0, 0.12);
+      border: 1px solid rgba(255, 85, 0, 0.35);
+      padding: 1px 5px;
+      border-radius: 4px;
     }
 
-    .section-actions {
+    .sec-tools {
       display: flex;
       align-items: center;
       gap: 6px;
     }
 
-    .mini-shuffle-btn {
+    .swap-btn {
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.61rem;
       font-weight: 700;
       padding: 3px 8px;
-      border-radius: 6px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: #cbd5e1;
-      cursor: pointer;
-    }
-
-    .badge {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.61rem;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 6px;
-      background: var(--accent-soft);
-      border: 1px solid rgba(56, 189, 248, 0.28);
-      color: var(--accent);
-    }
-
-    /* Search Box */
-    .search-box {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 11px;
-    }
-
-    .search-field {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      align-items: center;
-      background: var(--surface);
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      border-radius: 12px;
-      padding: 0 12px;
-    }
-
-    .search-field:focus-within {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
-    }
-
-    .prompt-prefix {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--emerald);
-      margin-right: 8px;
-    }
-
-    .search-field input {
-      flex: 1;
-      min-width: 0;
-      background: transparent;
-      border: 0;
+      border-radius: 5px;
+      background: var(--panel);
+      border: 1px solid var(--line-hi);
       color: var(--text);
-      padding: 11px 0;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.81rem;
-      outline: none;
-      user-select: text;
-    }
-
-    /* Quick Discovery Grid */
-    .discover-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 9px;
-      margin-bottom: 18px;
-    }
-
-    .discover-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 13px;
-      padding: 12px 13px;
-      text-align: left;
       cursor: pointer;
     }
 
-    .discover-card::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 3px;
-      height: 100%;
-      background: var(--card-accent, var(--accent));
-    }
-
-    .discover-tag {
+    .count-tag {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.62rem;
-      color: var(--card-accent, var(--accent));
-      margin-bottom: 4px;
-      display: block;
-    }
-
-    .discover-name {
-      font-family: 'Bricolage Grotesque', sans-serif;
-      font-size: 0.9rem;
+      font-size: 0.6rem;
       font-weight: 700;
-      color: #f8fafc;
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: var(--volt-dim);
+      color: var(--volt);
     }
 
-    .discover-sub {
-      font-size: 0.71rem;
-      color: var(--muted);
-      margin-top: 2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    /* Track Rows (Hardware Matrix Style) */
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
 
-    /* Solid OLED Track List (Zero Scroll Stutter) */
-    .track-list { display: flex; flex-direction: column; gap: 7px; }
-
-    .track-item {
+    .track-row {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 8px 11px;
-      border-radius: 12px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: var(--chassis);
+      border: 1px solid var(--line);
       cursor: pointer;
       width: 100%;
-      background: var(--surface);
-      border: 1px solid var(--border);
       text-align: left;
     }
 
-    .track-item.active {
-      border-color: var(--accent);
-      background: #101829;
-      box-shadow: inset 3px 0 0 var(--accent);
+    .track-row.active {
+      background: #14110f;
+      border-color: var(--amber);
+      box-shadow: inset 3px 0 0 var(--amber);
     }
 
-    .track-item.active .track-title,
-    .track-item.active .track-idx {
-      color: var(--accent);
+    .track-row.active .t-title,
+    .track-row.active .t-num {
+      color: var(--amber);
     }
 
-    .track-idx {
+    .t-num {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.67rem;
+      font-size: 0.66rem;
+      font-weight: 700;
       color: var(--muted);
-      width: 22px;
+      width: 20px;
       text-align: center;
       flex-shrink: 0;
     }
 
-    .track-cover {
-      width: 45px;
-      height: 45px;
-      border-radius: 10px;
+    .t-art {
+      width: 44px;
+      height: 44px;
+      border-radius: 7px;
       flex-shrink: 0;
+      overflow: hidden;
       display: grid;
       place-items: center;
-      overflow: hidden;
+      background: var(--panel-hi);
+      border: 1px solid var(--line-hi);
       font-family: 'JetBrains Mono', monospace;
-      font-weight: 700;
-      background: #161c2e;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      color: var(--accent);
+      font-weight: 800;
+      color: var(--amber);
     }
 
-    .track-cover img, .mini-disc img, .fp-art img {
+    .t-art img, .mini-art img, .vinyl-center img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
     }
 
-    .track-info { flex: 1; min-width: 0; }
+    .t-meta { flex: 1; min-width: 0; }
 
-    .track-title {
-      font-size: 0.9rem;
-      font-weight: 600;
+    .t-title {
+      font-size: 0.89rem;
+      font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      color: #f4f4f6;
     }
 
-    .track-artist {
+    .t-sub {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.66rem;
+      font-size: 0.65rem;
       color: var(--muted);
       white-space: nowrap;
       overflow: hidden;
@@ -578,147 +480,224 @@
       gap: 6px;
     }
 
-    .tag {
+    .src-badge {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.55rem;
-      font-weight: 700;
+      font-size: 0.54rem;
+      font-weight: 800;
       padding: 1px 5px;
-      border-radius: 4px;
-      background: rgba(52, 211, 153, 0.12);
-      border: 1px solid rgba(52, 211, 153, 0.28);
-      color: var(--emerald);
+      border-radius: 3px;
+      background: var(--volt-dim);
+      color: var(--volt);
       flex-shrink: 0;
     }
 
-    .tag.yt {
-      background: rgba(56, 189, 248, 0.14);
-      border-color: rgba(56, 189, 248, 0.3);
-      color: #7dd3fc;
+    .src-badge.hls {
+      background: rgba(255, 85, 0, 0.16);
+      color: #ff8a3d;
+    }
+
+    .del-btn {
+      background: none;
+      border: 0;
+      color: var(--muted);
+      padding: 6px;
+      cursor: pointer;
+    }
+
+    .skel {
+      height: 60px;
+      border-radius: 9px;
+      background: var(--chassis);
+      border: 1px solid var(--line);
+      opacity: 0.65;
+    }
+
+    /* Search View */
+    .search-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 11px;
+    }
+
+    .search-input-box {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      background: var(--chassis);
+      border: 1px solid var(--line-hi);
+      border-radius: 9px;
+      padding: 0 11px;
+    }
+
+    .search-input-box:focus-within {
+      border-color: var(--amber);
+    }
+
+    .search-prompt {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--amber);
+      margin-right: 8px;
+    }
+
+    .search-input-box input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: 0;
+      color: var(--text);
+      padding: 11px 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      outline: none;
+      user-select: text;
+    }
+
+    .genre-matrix {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .genre-tile {
+      background: var(--chassis);
+      border: 1px solid var(--line-hi);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .genre-tile-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: var(--tile-color, var(--amber));
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .genre-tile-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 800;
+    }
+
+    .genre-tile-desc {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .load-more-btn {
       font-family: 'JetBrains Mono', monospace;
       width: 100%;
       margin-top: 12px;
-      padding: 12px;
-      border-radius: 11px;
-      background: var(--surface);
-      border: 1px dashed var(--accent);
-      color: var(--accent);
-      font-size: 0.73rem;
+      padding: 11px;
+      border-radius: 8px;
+      background: var(--panel);
+      border: 1px dashed var(--amber);
+      color: var(--amber);
+      font-size: 0.72rem;
       font-weight: 700;
       cursor: pointer;
     }
 
-    .mini-action {
-      background: none;
-      border: 0;
-      color: var(--muted);
-      padding: 7px;
-      cursor: pointer;
-    }
-
-    .skel {
-      height: 61px;
-      border-radius: 12px;
-      background: #0d111c;
-      border: 1px solid var(--border);
-      opacity: 0.75;
-    }
-
-    .empty-state {
+    .empty-box {
       font-family: 'JetBrains Mono', monospace;
       text-align: center;
       padding: 24px 16px;
       color: var(--muted);
-      font-size: 0.75rem;
+      font-size: 0.73rem;
       line-height: 1.6;
-      background: var(--surface);
-      border: 1px dashed var(--border);
-      border-radius: 13px;
+      background: var(--chassis);
+      border: 1px dashed var(--line-hi);
+      border-radius: 10px;
     }
 
-    .creator-footer {
+    .footer-sign {
       font-family: 'JetBrains Mono', monospace;
       text-align: center;
-      font-size: 0.66rem;
-      color: #64748b;
+      font-size: 0.64rem;
+      color: #525260;
       margin-top: 22px;
       padding-bottom: 8px;
     }
 
-    .creator-footer span { color: var(--accent); font-weight: 700; }
+    .footer-sign span { color: var(--amber); font-weight: 700; }
 
-    /* Mini Player */
-    .mini-player {
+    /* Mini Dock Bar */
+    .mini-dock {
       position: fixed;
       left: 12px;
       right: 12px;
-      bottom: calc(68px + var(--safe-bottom));
-      background: rgba(13, 17, 28, 0.94);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      border-radius: 15px;
+      bottom: calc(66px + var(--safe-bottom));
+      background: #0d0d11;
+      border: 1px solid var(--amber);
+      border-radius: 11px;
       padding: 8px 10px;
       display: none;
       align-items: center;
       gap: 10px;
       z-index: 30;
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.75);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.9), 0 0 20px rgba(255, 85, 0, 0.16);
     }
 
-    .mini-player.visible { display: flex; }
+    .mini-dock.visible { display: flex; }
 
-    .mini-disc {
-      width: 41px;
-      height: 41px;
+    .mini-art {
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
       overflow: hidden;
       flex-shrink: 0;
       display: grid;
       place-items: center;
+      background: var(--panel-hi);
+      border: 1.5px solid var(--amber);
       font-weight: 800;
-      background: #1a2030;
-      border: 1.5px solid rgba(56, 189, 248, 0.5);
     }
 
-    body.is-playing .mini-disc { animation: spin 10s linear infinite; }
-    @keyframes spin { 100% { transform: rotate(360deg); } }
+    body.is-playing .mini-art { animation: spinDisc 9s linear infinite; }
+    @keyframes spinDisc { 100% { transform: rotate(360deg); } }
 
-    .mini-progress {
+    .mini-bar {
       position: absolute;
       bottom: 0;
-      left: 12px;
-      right: 12px;
-      height: 2.5px;
-      background: rgba(255, 255, 255, 0.08);
-      overflow: hidden;
-      border-radius: 99px;
+      left: 10px;
+      right: 10px;
+      height: 2px;
+      background: #1e1e26;
     }
 
-    .mini-progress-bar {
+    .mini-bar-fill {
       height: 100%;
       width: 0;
-      background: linear-gradient(90deg, var(--accent), var(--pink));
+      background: var(--amber);
     }
 
-    /* Bottom Nav */
+    /* Bottom Hardware Nav */
     nav.bottom-nav {
       position: fixed;
       bottom: 0;
       left: 0;
       right: 0;
-      height: calc(62px + var(--safe-bottom));
+      height: calc(60px + var(--safe-bottom));
       padding-bottom: var(--safe-bottom);
-      background: #06080d;
-      border-top: 1px solid var(--border);
+      background: #050507;
+      border-top: 1px solid var(--line);
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       z-index: 25;
     }
 
-    .nav-btn {
+    .nav-tab {
       background: none;
       border: 0;
       color: var(--muted);
@@ -728,21 +707,22 @@
       justify-content: center;
       gap: 4px;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.64rem;
-      font-weight: 600;
+      font-size: 0.61rem;
+      font-weight: 700;
       cursor: pointer;
     }
 
-    .nav-btn.active { color: var(--accent); }
-    .nav-btn.active svg { transform: translateY(-2px) scale(1.08); }
+    .nav-tab.active { color: var(--amber); }
 
-    /* Full Player */
+    /* ============================================================
+       FULL TURNTABLE DECK & LYRICODE IDE STUDIO
+       ============================================================ */
     .full-player {
       position: fixed;
       inset: 0;
-      background:
-        radial-gradient(circle at 50% 16%, rgba(56, 189, 248, 0.16), transparent 52%),
-        #05060a;
+      background: #000000;
+      background-image: radial-gradient(#17171d 1px, transparent 1px);
+      background-size: 18px 18px;
       z-index: 50;
       display: none;
       flex-direction: column;
@@ -751,185 +731,255 @@
 
     .full-player.open { display: flex; }
 
-    .fp-header {
+    .fp-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
       margin-bottom: 8px;
     }
 
-    .fp-label {
+    .fp-status {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.64rem;
-      font-weight: 700;
-      color: var(--accent);
-      background: var(--surface-2);
-      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-size: 0.62rem;
+      font-weight: 800;
+      color: var(--volt);
+      background: var(--panel);
+      border: 1px solid var(--line-hi);
       padding: 4px 10px;
-      border-radius: 7px;
+      border-radius: 6px;
     }
 
-    .fp-art-wrap {
+    /* Vinyl Turntable Stage */
+    .turntable-wrap {
       flex: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 15px;
+      gap: 16px;
       min-height: 0;
       margin: 4px 0 10px;
+      position: relative;
     }
 
-    .fp-art {
-      width: min(54vw, 215px);
+    .turntable-platter {
+      position: relative;
+      width: min(62vw, 240px);
       aspect-ratio: 1;
-      border-radius: 24px;
+      border-radius: 50%;
+      background:
+        repeating-radial-gradient(circle, #0c0c0f 0px, #0c0c0f 3px, #16161c 4px, #0c0c0f 5px);
+      border: 2px solid #2b2b35;
+      box-shadow:
+        0 24px 50px rgba(0, 0, 0, 0.95),
+        0 0 0 6px #09090c,
+        0 0 32px rgba(255, 85, 0, 0.16);
+      display: grid;
+      place-items: center;
+    }
+
+    .vinyl-spin-ring {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      animation: spinDisc 12s linear infinite;
+      animation-play-state: paused;
+    }
+
+    body.is-playing .vinyl-spin-ring {
+      animation-play-state: running;
+    }
+
+    .vinyl-center {
+      width: 52%;
+      aspect-ratio: 1;
+      border-radius: 50%;
       overflow: hidden;
       display: grid;
       place-items: center;
-      font-size: 3rem;
+      background: var(--panel-hi);
+      border: 3px solid var(--amber);
+      font-family: 'Syne', sans-serif;
+      font-size: 2rem;
       font-weight: 800;
       color: #fff;
-      border: 1.5px solid rgba(56, 189, 248, 0.38);
-      background: linear-gradient(135deg, #162238, #0a0d16);
-      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.75);
+      position: relative;
     }
 
-    .lyricode-pill {
+    .vinyl-spindle {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #000;
+      border: 2px solid #d4d4d8;
+      z-index: 3;
+    }
+
+    /* Animated Tonearm */
+    .tonearm {
+      position: absolute;
+      top: -6px;
+      right: -10px;
+      width: 14px;
+      height: 112px;
+      transform-origin: 7px 10px;
+      transform: rotate(-28deg);
+      transition: transform 0.55s cubic-bezier(0.34, 1.4, 0.64, 1);
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    body.is-playing .tonearm {
+      transform: rotate(12deg);
+    }
+
+    .tonearm-pivot {
+      width: 22px;
+      height: 22px;
+      margin-left: -4px;
+      border-radius: 50%;
+      background: #27272f;
+      border: 2px solid var(--amber);
+    }
+
+    .tonearm-rod {
+      width: 4px;
+      height: 76px;
+      margin: 0 auto;
+      background: linear-gradient(90deg, #71717a, #e4e4e7, #52525b);
+      border-radius: 2px;
+    }
+
+    .tonearm-head {
+      width: 12px;
+      height: 18px;
+      margin: -2px auto 0;
+      background: var(--amber);
+      border-radius: 2px;
+      transform: rotate(18deg);
+    }
+
+    .lyricode-strip {
       width: 100%;
       max-width: 370px;
-      background: #0a0d16;
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      border-radius: 12px;
-      padding: 10px 13px;
+      background: var(--chassis);
+      border: 1px solid var(--line-hi);
+      border-left: 3px solid var(--amber);
+      border-radius: 8px;
+      padding: 10px 12px;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.73rem;
+      font-size: 0.72rem;
       display: flex;
       align-items: center;
       gap: 8px;
       cursor: pointer;
     }
 
-    .lyricode-pill-prefix {
-      color: var(--pink);
-      font-weight: 700;
+    .lc-tag {
+      color: var(--volt);
+      font-weight: 800;
       flex-shrink: 0;
     }
 
-    .lyricode-pill-text {
+    .lc-preview {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      color: #f8fafc;
+      color: #f4f4f6;
     }
 
     .mini-cursor {
       display: inline-block;
       width: 2px;
       height: 13px;
-      background: #fff;
+      background: var(--amber);
       vertical-align: middle;
       margin-left: 2px;
       animation: blinkCursor 0.75s infinite;
     }
 
-    /* ============================================================
-       VIRAL TIKTOK IDE LYRICODE STUDIO
-       ============================================================ */
+    /* IDE LYRICODE STUDIO */
     .lyricode-panel {
       flex: 1;
       display: none;
       flex-direction: column;
       min-height: 0;
       margin: 2px 0 10px;
-      background: #07090e;
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      border-radius: 16px;
+      background: #060608;
+      border: 1px solid var(--line-hi);
+      border-radius: 12px;
       overflow: hidden;
     }
 
     .lyricode-panel.active { display: flex; }
 
-    .ide-win-title {
+    .ide-win-bar {
       padding: 6px 12px;
-      background: #0b0e16;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      background: #0c0c10;
+      border-bottom: 1px solid var(--line);
       display: flex;
       align-items: center;
       justify-content: space-between;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.62rem;
-      color: #64748b;
+      font-size: 0.6rem;
+      color: var(--muted);
     }
 
     .ide-tabs {
       display: flex;
       align-items: center;
-      background: #080a10;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      background: #08080b;
+      border-bottom: 1px solid var(--line);
       overflow-x: auto;
       scrollbar-width: none;
     }
 
-    .ide-tabs::-webkit-scrollbar { display: none; }
-
     .ide-tab {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.67rem;
+      font-size: 0.66rem;
       padding: 7px 12px;
       display: flex;
       align-items: center;
       gap: 6px;
-      color: #64748b;
-      border-right: 1px solid rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      border-right: 1px solid var(--line);
       white-space: nowrap;
     }
 
     .ide-tab.active {
-      background: #0d111b;
-      color: #f1f5f9;
-      border-top: 2px solid var(--accent);
+      background: #101015;
+      color: #ffffff;
+      border-top: 2px solid var(--amber);
     }
 
-    .ts-badge {
-      background: #0284c7;
-      color: #fff;
+    .ts-pill {
+      background: var(--amber);
+      color: #000;
       font-size: 0.54rem;
       font-weight: 800;
       padding: 1px 4px;
-      border-radius: 3px;
+      border-radius: 2px;
     }
-
-    .ide-breadcrumb {
-      padding: 5px 12px;
-      background: #0b0e16;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.6rem;
-      color: #64748b;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .ide-breadcrumb .bc-fn { color: var(--pink); font-weight: 600; }
 
     .lyric-search-bar {
       display: flex;
       gap: 6px;
       padding: 6px 10px;
-      background: #090c14;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      background: #0a0a0e;
+      border-bottom: 1px solid var(--line);
     }
 
     .lyric-search-bar input {
       flex: 1;
       min-width: 0;
-      background: #040508;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: #000;
+      border: 1px solid var(--line-hi);
       color: var(--text);
       padding: 6px 9px;
-      border-radius: 7px;
+      border-radius: 6px;
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.71rem;
       user-select: text;
@@ -938,13 +988,13 @@
 
     .lyric-search-bar button {
       font-family: 'JetBrains Mono', monospace;
-      background: var(--accent-soft);
-      border: 1px solid var(--accent);
-      color: var(--accent);
+      background: var(--amber);
+      border: 0;
+      color: #000;
       padding: 0 11px;
-      border-radius: 7px;
+      border-radius: 6px;
       font-size: 0.68rem;
-      font-weight: 700;
+      font-weight: 800;
       cursor: pointer;
     }
 
@@ -953,19 +1003,19 @@
       overflow-y: auto;
       overflow-x: hidden;
       position: relative;
-      background: #06080d;
+      background: #050507;
       scroll-behavior: smooth;
     }
 
     .lyrics-stage::-webkit-scrollbar { display: none; }
 
     .lyrics-camera {
-      padding: 24px 8px 90px;
+      padding: 22px 8px 90px;
       display: flex;
       flex-direction: column;
       gap: 4px;
       transform-origin: 35% 45%;
-      transition: transform 0.3s ease-out;
+      transition: transform 0.28s ease-out;
     }
 
     .lc-row {
@@ -973,61 +1023,52 @@
       align-items: flex-start;
       gap: 10px;
       padding: 6px 10px;
-      border-radius: 8px;
+      border-radius: 6px;
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.85rem;
       font-weight: 600;
       line-height: 1.55;
       cursor: pointer;
-      position: relative;
-      opacity: 0.38;
+      opacity: 0.36;
     }
 
     .lc-row.past { opacity: 0.62; }
 
     .lc-row.active {
       opacity: 1;
-      background: linear-gradient(90deg, rgba(56, 189, 248, 0.16), rgba(244, 114, 182, 0.08), transparent 92%);
-      box-shadow: inset 2.5px 0 0 #38bdf8;
+      background: rgba(255, 85, 0, 0.14);
+      box-shadow: inset 2.5px 0 0 var(--amber);
     }
 
     .lc-ln {
       width: 22px;
       text-align: right;
       font-size: 0.7rem;
-      color: #334155;
+      color: #3f3f4c;
       flex-shrink: 0;
       padding-top: 2px;
     }
 
-    .lc-row.active .lc-ln {
-      color: #e2e8f0;
-      font-weight: 800;
-    }
+    .lc-row.active .lc-ln { color: var(--amber); font-weight: 800; }
+    .lc-code { flex: 1; word-break: break-word; }
 
-    .lc-code {
-      flex: 1;
-      word-break: break-word;
-      letter-spacing: -0.01em;
-    }
-
-    .sy-kw { color: #f472b6; }
-    .sy-fn { color: #38bdf8; }
+    .sy-kw { color: #ff5500; }
+    .sy-fn { color: #ccff00; }
     .sy-obj { color: #fbbf24; }
     .sy-str {
-      color: #fb7185;
-      text-decoration: wavy underline rgba(239, 68, 68, 0.85);
+      color: #ff6b8b;
+      text-decoration: wavy underline rgba(255, 46, 85, 0.85);
       text-underline-offset: 4px;
     }
-    .sy-op { color: #94a3b8; }
-    .sy-cm { color: #475569; font-style: italic; }
+    .sy-op { color: #8e8ea0; }
+    .sy-cm { color: #525260; font-style: italic; }
 
     .ide-cursor {
       display: inline-block;
       width: 2.5px;
       height: 1.08em;
-      background: #ffffff;
-      box-shadow: 0 0 10px #38bdf8;
+      background: var(--volt);
+      box-shadow: 0 0 8px var(--volt);
       vertical-align: text-bottom;
       margin-left: 1px;
       animation: blinkCursor 0.7s infinite;
@@ -1035,33 +1076,31 @@
 
     @keyframes blinkCursor {
       0%, 49% { opacity: 1; }
-      50%, 100% { opacity: 0.25; }
+      50%, 100% { opacity: 0.2; }
     }
 
     .inline-pill {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
       margin-left: 8px;
-      padding: 1px 7px;
-      border-radius: 5px;
-      background: rgba(52, 211, 153, 0.16);
-      border: 1px solid rgba(52, 211, 153, 0.38);
-      color: #34d399;
-      font-size: 0.62rem;
-      font-weight: 700;
-      vertical-align: middle;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--volt-dim);
+      border: 1px solid rgba(204, 255, 0, 0.35);
+      color: var(--volt);
+      font-size: 0.6rem;
+      font-weight: 800;
     }
 
     .intellisense-box {
       margin: 5px 0 5px 32px;
       width: min(230px, 76%);
-      background: #0f1524;
-      border: 1px solid rgba(56, 189, 248, 0.38);
-      border-radius: 7px;
+      background: #101016;
+      border: 1px solid var(--line-hi);
+      border-radius: 6px;
       overflow: hidden;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.66rem;
+      font-size: 0.65rem;
     }
 
     .is-item {
@@ -1069,48 +1108,32 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      color: #94a3b8;
+      color: var(--muted);
     }
 
     .is-item.sel {
-      background: rgba(56, 189, 248, 0.24);
+      background: rgba(255, 85, 0, 0.22);
       color: #ffffff;
       font-weight: 700;
     }
 
-    .is-icon {
-      display: inline-block;
-      width: 12px;
-      height: 12px;
-      line-height: 12px;
-      text-align: center;
-      border-radius: 2px;
-      background: #0284c7;
-      color: #fff;
-      font-size: 0.55rem;
-      margin-right: 6px;
-    }
-
-    .ide-terminal-bar {
+    .ide-term-bar {
       padding: 5px 11px;
-      background: #090c14;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      background: #0a0a0e;
+      border-top: 1px solid var(--line);
       display: flex;
       align-items: center;
       justify-content: space-between;
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.58rem;
-      color: #64748b;
+      color: var(--muted);
     }
-
-    .ide-term-tabs { display: flex; gap: 10px; }
-    .ide-term-tabs span.on { color: #e2e8f0; border-bottom: 1px solid var(--accent); }
-    .ide-author-tag { color: var(--accent); font-weight: 700; }
 
     .fp-meta { margin-bottom: 8px; }
 
     .fp-title {
-      font-size: 1.22rem;
+      font-family: 'Syne', sans-serif;
+      font-size: 1.24rem;
       font-weight: 800;
       white-space: nowrap;
       overflow: hidden;
@@ -1119,7 +1142,7 @@
 
     .fp-artist {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.73rem;
+      font-size: 0.72rem;
       color: var(--muted);
       margin-top: 2px;
     }
@@ -1139,8 +1162,8 @@
 
     .seeker::-webkit-slider-runnable-track {
       height: 4px;
-      border-radius: 99px;
-      background: linear-gradient(90deg, var(--accent) var(--p), rgba(255, 255, 255, 0.14) var(--p));
+      border-radius: 2px;
+      background: linear-gradient(90deg, var(--amber) var(--p), #24242d var(--p));
     }
 
     .seeker::-webkit-slider-thumb {
@@ -1148,16 +1171,16 @@
       width: 14px;
       height: 14px;
       margin-top: -5px;
-      border-radius: 50%;
-      background: #fff;
-      box-shadow: 0 0 10px var(--accent);
+      border-radius: 3px;
+      background: var(--volt);
+      border: 2px solid #000;
     }
 
     .time-row {
       font-family: 'JetBrains Mono', monospace;
       display: flex;
       justify-content: space-between;
-      font-size: 0.68rem;
+      font-size: 0.67rem;
       color: var(--muted);
       margin-top: 2px;
     }
@@ -1170,9 +1193,9 @@
     }
 
     .ctrl-btn {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line-hi);
+      border-radius: 10px;
       padding: 10px;
       cursor: pointer;
       display: grid;
@@ -1182,22 +1205,22 @@
 
     .ctrl-btn.skip { color: var(--text); }
     .ctrl-btn.active-state {
-      color: var(--accent);
-      border-color: rgba(56, 189, 248, 0.45);
-      background: rgba(56, 189, 248, 0.12);
+      color: var(--amber);
+      border-color: var(--amber);
+      background: rgba(255, 85, 0, 0.14);
     }
 
     .play-circle {
       width: 60px;
       height: 60px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #38bdf8, #818cf8);
-      color: var(--ink);
-      border: 0;
+      background: var(--amber);
+      color: #000000;
+      border: 2px solid #ff8547;
       display: grid;
       place-items: center;
       cursor: pointer;
-      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);
+      box-shadow: 0 6px 24px var(--amber-glow);
     }
 
     .fp-tools {
@@ -1209,27 +1232,27 @@
 
     .tool-chip {
       font-family: 'JetBrains Mono', monospace;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: #cbd5e1;
+      background: var(--panel);
+      border: 1px solid var(--line-hi);
+      color: var(--text);
       padding: 8px 10px;
-      border-radius: 10px;
-      font-size: 0.67rem;
+      border-radius: 7px;
+      font-size: 0.66rem;
       font-weight: 700;
       cursor: pointer;
     }
 
     .tool-chip.on {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent);
+      border-color: var(--volt);
+      background: var(--volt-dim);
+      color: var(--volt);
     }
 
     /* Modals & Toast */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(4, 5, 8, 0.88);
+      background: rgba(0, 0, 0, 0.88);
       z-index: 70;
       display: none;
       align-items: center;
@@ -1242,9 +1265,9 @@
     .modal-card {
       width: 100%;
       max-width: 380px;
-      background: var(--surface-2);
-      border: 1px solid var(--border-hi);
-      border-radius: 16px;
+      background: var(--panel);
+      border: 1px solid var(--amber);
+      border-radius: 12px;
       padding: 18px;
       display: flex;
       flex-direction: column;
@@ -1253,11 +1276,11 @@
 
     .modal-card input {
       width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border);
+      background: #000;
+      border: 1px solid var(--line-hi);
       color: var(--text);
       padding: 11px 13px;
-      border-radius: 10px;
+      border-radius: 8px;
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.8rem;
       user-select: text;
@@ -1267,41 +1290,36 @@
     .toast {
       font-family: 'JetBrains Mono', monospace;
       position: fixed;
-      top: calc(var(--safe-top) + 60px);
+      top: calc(var(--safe-top) + 58px);
       left: 50%;
       transform: translateX(-50%);
-      background: var(--surface-2);
-      border: 1px solid var(--accent);
-      color: var(--text);
+      background: var(--panel-hi);
+      border: 1px solid var(--amber);
+      color: #ffffff;
       padding: 8px 14px;
-      border-radius: 9px;
-      font-size: 0.69rem;
+      border-radius: 7px;
+      font-size: 0.68rem;
       z-index: 90;
       display: none;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.85);
     }
 
     .toast.show { display: block; }
-
-    @keyframes eq { 50% { transform: scaleY(1); } }
   </style>
 </head>
 <body>
 
-  <canvas id="bgCodeCanvas"></canvas>
-  <div class="ambient-vignette"></div>
-
   <header>
     <div class="brand">
-      <span class="eq"><i></i><i></i><i></i></span>
-      <span class="brand-name">KovaTheGreat</span>
-      <span class="brand-tag">MUSIC v7</span>
+      <span class="led-beacon"></span>
+      <span class="brand-title">KovaTheGreat</span>
+      <span class="brand-badge">DECK v8</span>
     </div>
     <div class="header-actions">
-      <button type="button" class="icon-btn" onclick="openUrlModal()" aria-label="Stream URL">
+      <button type="button" class="hw-btn" onclick="openUrlModal()" aria-label="Stream URL">
         <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
       </button>
-      <button type="button" class="icon-btn" onclick="document.getElementById('fileInput').click()" aria-label="Import Audio">
+      <button type="button" class="hw-btn" onclick="document.getElementById('fileInput').click()" aria-label="Import Audio">
         <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
       </button>
       <input type="file" id="fileInput" accept="audio/*" multiple hidden onchange="handleFileImport(event)" />
@@ -1310,87 +1328,90 @@
 
   <main id="mainView"></main>
 
-  <div class="mini-player" id="miniPlayer" onclick="openFullPlayer()">
-    <div class="mini-disc" id="miniCover">♫</div>
-    <div class="track-info">
-      <div class="track-title" id="miniTitle">Belum ada lagu</div>
-      <div class="track-artist" id="miniArtist">KovaTheGreat Audio</div>
+  <div class="mini-dock" id="miniPlayer" onclick="openFullPlayer()">
+    <div class="mini-art" id="miniCover">♫</div>
+    <div class="t-meta">
+      <div class="t-title" id="miniTitle">Belum ada lagu</div>
+      <div class="t-sub" id="miniArtist">KovaTheGreat Deck</div>
     </div>
-    <button type="button" class="icon-btn accent" aria-label="Play or Pause" onclick="event.stopPropagation(); togglePlay()">
+    <button type="button" class="hw-btn amber" style="border-radius:50%;" aria-label="Play or Pause" onclick="event.stopPropagation(); togglePlay()">
       <svg class="i-play" width="17" height="17" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
       <svg class="i-pause" width="17" height="17" fill="currentColor" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zm6.5 0H17v14h-3.5z"/></svg>
     </button>
-    <button type="button" class="icon-btn" aria-label="Next Track" onclick="event.stopPropagation(); nextTrack()">
+    <button type="button" class="hw-btn" aria-label="Next Track" onclick="event.stopPropagation(); nextTrack()">
       <svg width="17" height="17" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
     </button>
-    <div class="mini-progress"><div class="mini-progress-bar" id="miniProgressBar"></div></div>
+    <div class="mini-bar"><div class="mini-bar-fill" id="miniProgressBar"></div></div>
   </div>
 
   <nav class="bottom-nav">
-    <button type="button" class="nav-btn active" data-tab="home" onclick="switchTab('home')">
-      <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>~/home</span>
+    <button type="button" class="nav-tab active" data-tab="home" onclick="switchTab('home')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg><span>DECK</span>
     </button>
-    <button type="button" class="nav-btn" data-tab="search" onclick="switchTab('search')">
-      <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>/query</span>
+    <button type="button" class="nav-tab" data-tab="search" onclick="switchTab('search')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>SEARCH</span>
     </button>
-    <button type="button" class="nav-btn" data-tab="library" onclick="switchTab('library')">
-      <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>./vault</span>
+    <button type="button" class="nav-tab" data-tab="library" onclick="switchTab('library')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>VAULT</span>
     </button>
-    <button type="button" class="nav-btn" data-tab="playlists" onclick="switchTab('playlists')">
-      <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>lists[]</span>
+    <button type="button" class="nav-tab" data-tab="playlists" onclick="switchTab('playlists')">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg><span>LISTS</span>
     </button>
   </nav>
 
-  <!-- FULL PLAYER WITH VIRAL LYRICODE IDE + DSP FX -->
+  <!-- FULL TURNTABLE + LYRICODE STUDIO -->
   <div class="full-player" id="fullPlayer">
-    <div class="fp-header">
-      <button type="button" class="icon-btn" aria-label="Close Player" onclick="closeFullPlayer()">
+    <div class="fp-top">
+      <button type="button" class="hw-btn" aria-label="Close Player" onclick="closeFullPlayer()">
         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
       </button>
-      <span class="fp-label" id="fpTelemetry">KovaTheGreat // READY</span>
-      <button type="button" class="icon-btn" onclick="openAddToPlaylistModal()" aria-label="Add to Playlist">
+      <span class="fp-status" id="fpTelemetry">DECK-08 // READY</span>
+      <button type="button" class="hw-btn" onclick="openAddToPlaylistModal()" aria-label="Add to Playlist">
         <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
     </div>
 
-    <div class="fp-art-wrap" id="fpArtWrap">
-      <div class="fp-art" id="fpArt">♫</div>
-      <div class="lyricode-pill" id="liveLyricPill" onclick="toggleLyricsView()">
-        <span class="lyricode-pill-prefix">fn</span>
-        <span class="lyricode-pill-text" id="liveLyricText">bukaLyriCode()<span class="mini-cursor"></span></span>
+    <div class="turntable-wrap" id="fpArtWrap">
+      <div class="turntable-platter" onclick="togglePlay()">
+        <div class="vinyl-spin-ring">
+          <div class="vinyl-center" id="fpArt">♫</div>
+        </div>
+        <div class="vinyl-spindle"></div>
+        <div class="tonearm">
+          <div class="tonearm-pivot"></div>
+          <div class="tonearm-rod"></div>
+          <div class="tonearm-head"></div>
+        </div>
+      </div>
+
+      <div class="lyricode-strip" id="liveLyricPill" onclick="toggleLyricsView()">
+        <span class="lc-tag">IDE&gt;</span>
+        <span class="lc-preview" id="liveLyricText">bukaLyriCode()<span class="mini-cursor"></span></span>
       </div>
     </div>
 
     <!-- IDE LYRICODE STUDIO -->
     <div class="lyricode-panel" id="lyricsPanel">
-      <div class="ide-win-title">
-        <div class="window-dots"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
+      <div class="ide-win-bar">
         <span id="ideWinTitleText">lyriCode.ts — KovaTheGreat</span>
-        <span style="color:#34d399;">TS 5.8</span>
+        <span style="color:var(--volt);">LIVE SYNC</span>
       </div>
       <div class="ide-tabs">
-        <div class="ide-tab active"><span class="ts-badge">TS</span><span id="ideTabFile">track.ts</span><span style="opacity:0.5;">×</span></div>
-        <div class="ide-tab"><span class="ts-badge" style="background:#a855f7;">TS</span><span>kovaTheGreat.d.ts</span></div>
-      </div>
-      <div class="ide-breadcrumb">
-        KovaTheGreat &gt; src &gt; <span id="ideBcFile">track.ts</span> &gt; <span class="bc-fn" id="ideBcFn">fn playTrack()</span>
+        <div class="ide-tab active"><span class="ts-pill">TS</span><span id="ideTabFile">track.ts</span></div>
+        <div class="ide-tab"><span class="ts-pill" style="background:var(--volt);">DSP</span><span>kovaTheGreat.audio</span></div>
       </div>
       <form class="lyric-search-bar" onsubmit="event.preventDefault(); manualLyricSearch()">
         <input type="text" id="manualLyricInput" placeholder='cariLirik("judul / artis")...' />
-        <button type="submit">Exec</button>
+        <button type="submit">RUN</button>
       </form>
       <div class="lyrics-stage" id="lyricsStage">
         <div class="lyrics-camera" id="lyricsCamera">
-          <div class="empty-state">// Memuat kode lirik sinkron...</div>
+          <div class="empty-box">// Mengompilasi LyriCode sinkron...</div>
         </div>
       </div>
-      <div class="ide-terminal-bar">
-        <div class="ide-term-tabs">
-          <span>PROBLEMS</span>
-          <span class="on">TERMINAL</span>
-          <span>DEBUG</span>
-        </div>
-        <span class="ide-author-tag" id="ideCursorPos">Ln 01, Col 01 • KovaTheGreat</span>
+      <div class="ide-term-bar">
+        <span>OUTPUT // SYNCED</span>
+        <span style="color:var(--amber);font-weight:700;" id="ideCursorPos">Ln 01, Col 01 • KovaTheGreat</span>
       </div>
     </div>
 
@@ -1409,14 +1430,14 @@
         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
       </button>
       <button type="button" class="ctrl-btn skip" aria-label="Previous" onclick="prevTrack()">
-        <svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+        <svg width="26" height="26" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
       </button>
       <button type="button" class="play-circle" aria-label="Play or Pause" onclick="togglePlay()">
         <svg class="i-play" width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
         <svg class="i-pause" width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zm6.5 0H17v14h-3.5z"/></svg>
       </button>
       <button type="button" class="ctrl-btn skip" aria-label="Next" onclick="nextTrack()">
-        <svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        <svg width="26" height="26" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
       </button>
       <button type="button" class="ctrl-btn" id="repeatBtn" onclick="cycleRepeat()" aria-label="Repeat">
         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
@@ -1425,9 +1446,9 @@
 
     <div class="fp-tools">
       <button type="button" class="tool-chip" id="lyricsToggleBtn" onclick="toggleLyricsView()">&lt;LyriCode /&gt;</button>
-      <button type="button" class="tool-chip" id="fxBtn" onclick="cycleAudioFx()">fx: normal</button>
-      <button type="button" class="tool-chip" id="camToggleBtn" onclick="toggleCamFollow()">cam: 3D</button>
-      <button type="button" class="tool-chip" onclick="saveCurrentStreamOffline()">offline()</button>
+      <button type="button" class="tool-chip" id="fxBtn" onclick="cycleAudioFx()">PITCH: 1.0x</button>
+      <button type="button" class="tool-chip" id="camToggleBtn" onclick="toggleCamFollow()">CAM: 3D</button>
+      <button type="button" class="tool-chip" onclick="saveCurrentStreamOffline()">SAVE VAULT</button>
     </div>
   </div>
 
@@ -1440,6 +1461,7 @@
 
   <script>
     const audio = document.getElementById('audioPlayer');
+    let hlsInstance = null;
     let db = null;
     let activeObjectUrl = null;
     let activeFetchController = null;
@@ -1448,115 +1470,43 @@
     let lastRenderedCharCount = -1;
     let userScrollingLyrics = false;
     let userScrollTimer = null;
-    let retryAttemptedForTrackId = null;
 
-    // --- GLOBAL BUTTON & CARD RIPPLE ANIMATION ---
+    // --- TACTILE HARDWARE BUTTON FLASH ---
     document.addEventListener('pointerdown', (e) => {
-      const target = e.target.closest('button, .track-item, .lyricode-pill');
+      const target = e.target.closest('button, .track-row, .lyricode-strip');
       if (!target) return;
       const rect = target.getBoundingClientRect();
-      const size = Math.max(rect.width, rect.height) * 0.8;
-      const ripple = document.createElement('span');
-      ripple.className = 'tap-ripple';
-      ripple.style.width = ripple.style.height = `${size}px`;
-      ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
-      ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
-      target.appendChild(ripple);
-      setTimeout(() => ripple.remove(), 500);
+      const size = Math.max(rect.width, rect.height) * 0.75;
+      const flash = document.createElement('span');
+      flash.className = 'tap-flash';
+      flash.style.width = flash.style.height = `${size}px`;
+      flash.style.left = `${e.clientX - rect.left - size / 2}px`;
+      flash.style.top = `${e.clientY - rect.top - size / 2}px`;
+      target.appendChild(flash);
+      setTimeout(() => flash.remove(), 440);
     }, { passive: true });
 
-    // --- 0. LIGHTWEIGHT 60FPS LIVE CODING BACKGROUND CANVAS ---
-    (function initLiveCodeBackground() {
-      const canvas = document.getElementById('bgCodeCanvas');
-      const ctx = canvas.getContext('2d');
-      let w = 0, h = 0;
-
-      const codeLines = [
-        { kw: 'export', rest: ' const creator = "KovaTheGreat";', color: '#38bdf8' },
-        { kw: 'async function', rest: ' streamDJ(bass: 808) {', color: '#f472b6' },
-        { kw: '  const', rest: ' node = await connectEdge();', color: '#34d399' },
-        { kw: '  if', rest: ' (track.isPlaying && beatDrop) {', color: '#fbbf24' },
-        { kw: '    return', rest: ' lyriCode.renderCursor(60);', color: '#c084fc' },
-        { kw: '  }', rest: ' // KovaTheGreat Audio Core', color: '#94a3b8' },
-        { kw: 'const', rest: ' studio = new KovMusic({ v: 7 });', color: '#38bdf8' },
-        { kw: 'while', rest: ' (active) { syncBeatFrame(); }', color: '#fb7185' },
-        { kw: 'import', rest: ' { JedagJedug } from "@tiktok/dj";', color: '#e879f9' },
-        { kw: 'export default', rest: ' defineEngine("KovaTheGreat");', color: '#34d399' }
-      ];
-
-      const particles = [];
-
-      function resize() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-        w = window.innerWidth;
-        h = window.innerHeight;
-        canvas.width = w * dpr;
-        canvas.height = h * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.font = '600 11px "JetBrains Mono", monospace';
-
-        particles.length = 0;
-        const count = Math.max(14, Math.floor(h / 36));
-        for (let i = 0; i < count; i++) {
-          const tpl = codeLines[i % codeLines.length];
-          particles.push({
-            x: 28 + ((i * 53) % Math.max(150, w - 190)),
-            y: (i * 38) % h,
-            speed: 0.28 + (i % 3) * 0.14,
-            tpl,
-            kwWidth: ctx.measureText(tpl.kw).width,
-            ln: String(i + 1).padStart(2, '0')
-          });
-        }
-      }
-
-      window.addEventListener('resize', resize, { passive: true });
-      resize();
-
-      function draw() {
-        ctx.clearRect(0, 0, w, h);
-        const boost = state.isPlaying ? 1.85 : 1.0;
-
-        for (const p of particles) {
-          p.y -= p.speed * boost;
-          if (p.y < -20) p.y = h + 20;
-
-          ctx.fillStyle = 'rgba(148, 163, 184, 0.34)';
-          ctx.fillText(p.ln, p.x - 22, p.y);
-
-          ctx.fillStyle = 'rgba(244, 114, 182, 0.52)';
-          ctx.fillText(p.tpl.kw, p.x, p.y);
-
-          ctx.fillStyle = p.tpl.color + '72';
-          ctx.fillText(p.tpl.rest, p.x + p.kwWidth, p.y);
-        }
-
-        requestAnimationFrame(draw);
-      }
-      requestAnimationFrame(draw);
-    })();
-
     const HOME_VIBES = [
-      { id: 'all', label: 'Semua Rak' },
-      { id: 'dj', label: 'DJ TikTok & JJ' },
-      { id: 'indo', label: 'Indo Hits & Galau' },
-      { id: 'phonk', label: 'Phonk & Bass' },
-      { id: 'global', label: 'Global R&B / Pop' },
-      { id: 'tokyo', label: 'Anime OST & J-Pop' }
+      { id: 'all', label: 'ALL DECKS' },
+      { id: 'dj', label: 'DJ TIKTOK & KOPLO' },
+      { id: 'indo', label: 'INDO & GALAU' },
+      { id: 'phonk', label: 'PHONK & BASS' },
+      { id: 'global', label: 'GLOBAL HITS' },
+      { id: 'tokyo', label: 'TOKYO & ANIME' }
     ];
 
     const SEARCH_PRESETS = [
-      { label: 'dj-tiktok-viral', query: 'DJ TikTok Viral 2026 Full Bass' },
-      { label: 'jedag-jedug', query: 'DJ Jedag Jedug Remix Full Bass' },
-      { label: 'dj-slow-bass', query: 'DJ Slow Bass TikTok FYP' },
-      { label: 'dj-breakbeat', query: 'DJ Breakbeat Indo Party' },
+      { label: 'dadi-siji', query: 'Dadi Siji' },
+      { label: 'dj-tiktok-viral', query: 'DJ TikTok Viral' },
+      { label: 'jedag-jedug', query: 'DJ Jedag Jedug Full Bass' },
+      { label: 'dj-slow-bass', query: 'DJ Slow Bass TikTok' },
       { label: 'bernadya', query: 'Bernadya' },
       { label: 'hindia', query: 'Hindia' },
       { label: 'tulus', query: 'Tulus' },
       { label: 'nadin-amizah', query: 'Nadin Amizah' },
       { label: 'sal-priadi', query: 'Sal Priadi' },
       { label: 'mahalini', query: 'Mahalini' },
-      { label: 'phonk-brazil', query: 'Brazilian Phonk Slowed' },
+      { label: 'phonk-brazil', query: 'Brazilian Phonk' },
       { label: 'kordhell', query: 'Kordhell Phonk' },
       { label: 'the-weeknd', query: 'The Weeknd' },
       { label: 'keshi', query: 'Keshi' },
@@ -1565,20 +1515,20 @@
     ];
 
     const DISCOVER_CARDS = [
-      { tag: '01 // DJ TIKTOK', title: 'DJ TikTok FYP', sub: 'Jedag Jedug, Slow Bass, Sound Horeg', query: 'DJ TikTok Viral Full Bass', color: '#f472b6' },
-      { tag: '02 // INDO POP', title: 'Indo Pop & Galau', sub: 'Bernadya, Hindia, Tulus, Sal Priadi', query: 'Lagu Galau Indonesia Populer', color: '#38bdf8' },
-      { tag: '03 // PHONK', title: 'Phonk & Night Drive', sub: 'Brazilian Phonk, Kordhell, DVRST', query: 'Brazilian Phonk Drift', color: '#fbbf24' },
-      { tag: '04 // BREAKBEAT', title: 'DJ Breakbeat Indo', sub: 'Remix Klub, Bass Glerr, Party Mix', query: 'DJ Breakbeat Indonesia', color: '#a855f7' },
-      { tag: '05 // GLOBAL', title: 'Global R&B / Pop', sub: 'The Weeknd, Keshi, Joji, SZA', query: 'The Weeknd Popular Songs', color: '#34d399' },
-      { tag: '06 // ANIME OST', title: 'J-Pop & Anime', sub: 'Yoasobi, Fujii Kaze, Kenshi Yonezu', query: 'Yoasobi Anime Opening', color: '#fb7185' }
+      { code: 'CH-01 // DJ & KOPLO', title: 'DJ TikTok & Dadi Siji', desc: 'Jedag Jedug, Slow Bass, Koplo Remix', query: 'DJ TikTok Viral', color: '#ff5500' },
+      { code: 'CH-02 // INDO POP', title: 'Indo Pop & Galau', desc: 'Bernadya, Hindia, Tulus, Sal Priadi', query: 'Bernadya', color: '#ccff00' },
+      { code: 'CH-03 // FULL BASS', title: 'Jedag Jedug 808', desc: 'Breakbeat, Bass Glerr, Sound Horeg', query: 'DJ Jedag Jedug Full Bass', color: '#ff8a3d' },
+      { code: 'CH-04 // PHONK', title: 'Phonk & Night Drive', desc: 'Brazilian Phonk, Kordhell, DVRST', query: 'Brazilian Phonk', color: '#fbbf24' },
+      { code: 'CH-05 // GLOBAL', title: 'Global R&B / Pop', desc: 'The Weeknd, Keshi, Joji, SZA', query: 'The Weeknd', color: '#34d399' },
+      { code: 'CH-06 // TOKYO', title: 'Anime OST & J-Pop', desc: 'Yoasobi, Fujii Kaze, Kenshi Yonezu', query: 'Yoasobi', color: '#f472b6' }
     ];
 
     const SHELF_QUERIES = {
-      dj: ['DJ TikTok Viral Full Bass', 'DJ Jedag Jedug FYP', 'DJ Slow Bass Remix Indo'],
-      indo: ['Bernadya Full Album', 'Hindia Tulus Lagu Populer', 'Lagu Galau Indonesia Hits'],
-      phonk: ['Brazilian Phonk Full Bass', 'Kordhell DVRST Phonk'],
-      global: ['The Weeknd Keshi Hits', 'Joji SZA R&B'],
-      tokyo: ['Yoasobi Fujii Kaze Hits', 'Anime Opening Popular']
+      dj: ['DJ TikTok Viral', 'Dadi Siji', 'DJ Jedag Jedug Full Bass', 'DJ Slow Bass TikTok'],
+      indo: ['Bernadya', 'Hindia', 'Tulus', 'Nadin Amizah'],
+      phonk: ['Brazilian Phonk', 'Kordhell Phonk', 'DVRST Phonk'],
+      global: ['The Weeknd', 'Keshi', 'Joji', 'SZA'],
+      tokyo: ['Yoasobi', 'Fujii Kaze', 'Kenshi Yonezu']
     };
 
     const state = {
@@ -1589,7 +1539,7 @@
       isPlaying: false,
       shuffle: false,
       repeat: 'all',
-      fxMode: 'normal', // normal | bass | slowed
+      pitchMode: 'normal', // normal | slowed | nightcore
       localTracks: [],
       djTiktokHits: [],
       indoHits: [],
@@ -1607,6 +1557,90 @@
       parsedLyrics: [],
       playToken: 0
     };
+
+    // --- 0. RELATIVISTIC BLACK HOLE AUDIO VISUALIZER ---
+    let bhAnimFrame = null;
+    function startBlackHoleCanvas() {
+      if (bhAnimFrame) cancelAnimationFrame(bhAnimFrame);
+      const canvas = document.getElementById('blackHoleCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let phase = 0;
+
+      function renderFrame() {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) {
+          bhAnimFrame = requestAnimationFrame(renderFrame);
+          return;
+        }
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        if (canvas.width !== Math.round(rect.width * dpr)) {
+          canvas.width = Math.round(rect.width * dpr);
+          canvas.height = Math.round(rect.height * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const w = rect.width;
+        const h = rect.height;
+        const cx = w * 0.76;
+        const cy = h * 0.52;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Beat envelope when playing
+        const beat = state.isPlaying ? (0.5 + 0.5 * Math.sin(phase * 4.2)) : 0.15;
+        phase += state.isPlaying ? 0.045 : 0.012;
+
+        // Outer relativistic accretion halo
+        const outerR = 64 + beat * 12;
+        const glow = ctx.createRadialGradient(cx, cy, 18, cx, cy, outerR);
+        glow.addColorStop(0, 'rgba(255, 85, 0, 0.55)');
+        glow.addColorStop(0.45, 'rgba(255, 138, 61, 0.22)');
+        glow.addColorStop(0.8, 'rgba(204, 255, 0, 0.06)');
+        glow.addColorStop(1, 'transparent');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tilted accretion disk rings
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(-0.24);
+        for (let r = 0; r < 3; r++) {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 56 + r * 11 + beat * 5, 13 + r * 3, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = r === 0 ? 'rgba(255, 180, 100, 0.85)' : 'rgba(255, 85, 0, 0.35)';
+          ctx.lineWidth = r === 0 ? 2.2 : 1.1;
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Event Horizon core (Pitch black with photon ring)
+        ctx.beginPath();
+        ctx.arc(cx, cy, 22 + beat * 2, 0, Math.PI * 2);
+        ctx.fillStyle = '#000000';
+        ctx.fill();
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = '#ff7a33';
+        ctx.stroke();
+
+        // Live spectrum bars along bottom-left
+        const barCount = 24;
+        for (let i = 0; i < barCount; i++) {
+          const val = state.isPlaying
+            ? Math.abs(Math.sin(phase * 2.4 + i * 0.55) * Math.cos(phase * 1.3 - i * 0.3))
+            : 0.08 + (i % 3) * 0.04;
+          const bh = 4 + val * 26;
+          ctx.fillStyle = i % 4 === 0 ? '#ccff00' : '#ff5500';
+          ctx.fillRect(16 + i * 6, h - bh - 8, 3, bh);
+        }
+
+        bhAnimFrame = requestAnimationFrame(renderFrame);
+      }
+
+      bhAnimFrame = requestAnimationFrame(renderFrame);
+    }
 
     // --- 1. INDEXEDDB LOCAL VAULT ---
     function initDB() {
@@ -1663,26 +1697,27 @@
     async function handleFileImport(event) {
       const files = Array.from(event.target.files);
       if (!files.length) return;
-      showToast(`Mengimpor ${files.length} lagu...`);
+      showToast(`Mengimpor ${files.length} file...`);
       for (const file of files) {
         const cleanName = file.name.replace(/\.[^/.]+$/, '');
         const parts = cleanName.split(' - ');
         await saveTrackRecord({
           id: 'local_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           title: parts.length > 1 ? parts.slice(1).join(' - ').trim() : cleanName,
-          artist: parts.length > 1 ? parts[0].trim() : 'Local Storage',
+          artist: parts.length > 1 ? parts[0].trim() : 'Local Vault',
           cover: '',
           isLocal: true,
+          isHls: false,
           source: 'VAULT',
           blob: file
         });
       }
       event.target.value = '';
-      showToast(`${files.length} lagu masuk ke ./vault`);
+      showToast(`${files.length} lagu masuk ke VAULT`);
       switchTab('library');
     }
 
-    // --- 2. INCREMENTAL CATALOG LOADER (ZERO FLICKER) ---
+    // --- 2. INCREMENTAL CATALOG LOADER ---
     async function searchServerCatalog(query, page = 1, signal) {
       try {
         const ctrl = new AbortController();
@@ -1701,10 +1736,10 @@
     function updateTotalCounter() {
       const total = state.djTiktokHits.length + state.indoHits.length + state.phonkHits.length +
         state.globalHits.length + state.jpopHits.length + state.localTracks.length;
-      const numEl = document.getElementById('heroTotalNum');
       const btnEl = document.getElementById('heroPlayAllBtn');
-      if (numEl) numEl.textContent = total;
-      if (btnEl) btnEl.textContent = `▶ Acak Semua (${total})`;
+      const stripEl = document.getElementById('deckTrackCount');
+      if (btnEl) btnEl.textContent = `▶ SHUFFLE (${total})`;
+      if (stripEl) stripEl.textContent = `${total} TRACKS`;
     }
 
     function patchShelfDOM(shelfKey, list, listName) {
@@ -1725,12 +1760,11 @@
       state[stateProp] = [];
       patchShelfDOM(shelfKey, [], stateProp);
       const items = await searchServerCatalog(q, 1);
-      state[stateProp] = items.slice(0, 18);
+      state[stateProp] = items.slice(0, 16);
       patchShelfDOM(shelfKey, state[stateProp], stateProp);
     }
 
     async function fetchInitialCatalogs() {
-      // Load top 2 shelves first so songs appear immediately, then load the rest smoothly
       await Promise.all([
         loadShelf('dj', 'djTiktokHits', SHELF_QUERIES.dj[0]),
         loadShelf('indo', 'indoHits', SHELF_QUERIES.indo[0])
@@ -1751,7 +1785,7 @@
         ...state.jpopHits,
         ...state.localTracks
       ];
-      if (!pool.length) return showToast('Katalog masih dimuat...');
+      if (!pool.length) return showToast('Memuat katalog...');
       const idx = Math.floor(Math.random() * pool.length);
       state.shuffle = true;
       document.getElementById('shuffleBtn').classList.add('active-state');
@@ -1787,7 +1821,7 @@
         headerBox.style.display = state.searchResults.length ? 'flex' : 'none';
       }
       if (countBadge) {
-        countBadge.textContent = `${state.searchResults.length} LAGU`;
+        countBadge.textContent = `${state.searchResults.length} TRACKS`;
       }
 
       if (state.isSearching) {
@@ -1795,14 +1829,14 @@
       } else if (state.searchResults.length) {
         listBox.innerHTML = state.searchResults.map((t, i) => renderTrackItem(t, i, 'searchResults')).join('');
       } else if (state.searchQuery.trim()) {
-        listBox.innerHTML = '<div class="empty-state">// Tidak ditemukan hasil. Coba kata kunci lain.</div>';
+        listBox.innerHTML = '<div class="empty-box">// Tidak ditemukan hasil. Coba kata kunci lain.</div>';
       } else {
         listBox.innerHTML = '';
       }
 
       if (moreBtn) {
         moreBtn.style.display = (state.searchResults.length && !state.isSearching) ? 'block' : 'none';
-        moreBtn.textContent = state.isLoadingMoreSearch ? '// Memuat halaman berikutnya...' : '+ Muat Lebih Banyak Hasil';
+        moreBtn.textContent = state.isLoadingMoreSearch ? '// LOADING NEXT PAGE...' : '+ LOAD MORE TRACKS';
       }
     }
 
@@ -1843,7 +1877,14 @@
       patchSearchResultsDOM();
     }
 
-    // --- 3. AUTO-HEAL BACKGROUND AUDIO ENGINE & DSP FX ---
+    // --- 3. DUAL-ENGINE AUDIO PLAYER (MP3 + HLS + PITCH DSP) ---
+    function destroyHls() {
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+    }
+
     function playFromList(list, index) {
       if (!list || !list[index]) return;
       state.queue = list.slice();
@@ -1853,14 +1894,17 @@
 
     function highlightActiveRowOnly() {
       const cur = state.queue[state.currentIndex];
-      document.querySelectorAll('.track-item').forEach(el => {
+      document.querySelectorAll('.track-row').forEach(el => {
         el.classList.toggle('active', cur && el.dataset.id === cur.id);
       });
     }
 
-    function applyAudioFxSettings() {
-      if (state.fxMode === 'slowed') {
-        audio.playbackRate = 0.88;
+    function applyPitchSettings() {
+      if (state.pitchMode === 'slowed') {
+        audio.playbackRate = 0.86;
+        audio.preservesPitch = false;
+      } else if (state.pitchMode === 'nightcore') {
+        audio.playbackRate = 1.16;
         audio.preservesPitch = false;
       } else {
         audio.playbackRate = 1.0;
@@ -1869,21 +1913,15 @@
     }
 
     function cycleAudioFx() {
-      const modes = ['normal', 'bass', 'slowed'];
-      state.fxMode = modes[(modes.indexOf(state.fxMode) + 1) % modes.length];
-      applyAudioFxSettings();
+      const modes = ['normal', 'slowed', 'nightcore'];
+      state.pitchMode = modes[(modes.indexOf(state.pitchMode) + 1) % modes.length];
+      applyPitchSettings();
 
       const btn = document.getElementById('fxBtn');
-      btn.textContent = `fx: ${state.fxMode}`;
-      btn.classList.toggle('on', state.fxMode !== 'normal');
-
-      if (state.fxMode === 'bass') {
-        showToast('DSP: Bass Boost 808 Aktif');
-      } else if (state.fxMode === 'slowed') {
-        showToast('DSP: Slowed 0.88x Vibe Aktif');
-      } else {
-        showToast('DSP: Normal Studio');
-      }
+      const labelMap = { normal: 'PITCH: 1.0x', slowed: 'SLOWED: 0.86x', nightcore: 'SPED UP: 1.16x' };
+      btn.textContent = labelMap[state.pitchMode];
+      btn.classList.toggle('on', state.pitchMode !== 'normal');
+      showToast(labelMap[state.pitchMode]);
     }
 
     function loadAndPlayCurrent() {
@@ -1891,7 +1929,7 @@
       if (!track) return;
 
       const playToken = ++state.playToken;
-      retryAttemptedForTrackId = null;
+      destroyHls();
       audio.pause();
       audio.onerror = null;
 
@@ -1902,53 +1940,46 @@
 
       updatePlayerUI();
       highlightActiveRowOnly();
-      document.getElementById('fpTelemetry').textContent = `KovaTheGreat // BUFFERING...`;
+      document.getElementById('fpTelemetry').textContent = `DECK-08 // CONNECTING...`;
+
+      const handleFailure = () => {
+        if (state.playToken !== playToken) return;
+        showToast('Stream tidak tersedia, lanjut lagu berikutnya...');
+        setTimeout(() => { if (state.playToken === playToken) nextTrack(); }, 400);
+      };
+
+      audio.onerror = handleFailure;
 
       if (track.isLocal && track.blob) {
         activeObjectUrl = URL.createObjectURL(track.blob);
         audio.src = activeObjectUrl;
+        applyPitchSettings();
+        audio.load();
+        audio.play().catch(() => {});
+      } else if (track.isHls && window.Hls && Hls.isSupported()) {
+        hlsInstance = new Hls({ maxBufferLength: 20 });
+        hlsInstance.loadSource(track.url);
+        hlsInstance.attachMedia(audio);
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+          if (state.playToken !== playToken) return;
+          applyPitchSettings();
+          audio.play().catch(() => {});
+        });
+        hlsInstance.on(Hls.Events.ERROR, (_, data) => {
+          if (data.fatal) handleFailure();
+        });
       } else {
         audio.src = track.url;
-      }
-
-      applyAudioFxSettings();
-      audio.load();
-
-      audio.onerror = async () => {
-        if (state.playToken !== playToken) return;
-
-        // Auto-heal: try resolving an alternate stream for the EXACT same song first
-        if (!track.isLocal && retryAttemptedForTrackId !== track.id) {
-          retryAttemptedForTrackId = track.id;
-          document.getElementById('fpTelemetry').textContent = `KovaTheGreat // SWITCHING NODE...`;
-          try {
-            const res = await fetch(`/api/stream?resolve=${encodeURIComponent(`${track.title} ${track.artist}`)}`);
-            if (res.ok && state.playToken === playToken) {
-              const data = await res.json();
-              if (data.url) {
-                audio.src = data.url;
-                applyAudioFxSettings();
-                audio.play().catch(() => {});
-                return;
-              }
-            }
-          } catch (_) {}
+        applyPitchSettings();
+        audio.load();
+        const p = audio.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            if (state.playToken !== playToken) return;
+            document.getElementById('fpTelemetry').textContent = `DECK-08 // ${track.source || 'LIVE'}`;
+            updateMediaSession(track);
+          }).catch(() => {});
         }
-
-        if (state.playToken !== playToken) return;
-        showToast('Lagu dilewati, memutar berikutnya...');
-        setTimeout(() => { if (state.playToken === playToken) nextTrack(); }, 450);
-      };
-
-      const playPromise = audio.play();
-      if (playPromise && typeof playPromise.then === 'function') {
-        playPromise.then(() => {
-          if (state.playToken !== playToken) return;
-          state.isPlaying = true;
-          document.getElementById('fpTelemetry').textContent = `KovaTheGreat // ${track.source || 'STREAM'}`;
-          updatePlayerUI();
-          updateMediaSession(track);
-        }).catch(() => {});
       }
 
       fetchSyncedLyrics(track.title, track.artist);
@@ -1997,14 +2028,14 @@
     function toggleShuffle() {
       state.shuffle = !state.shuffle;
       document.getElementById('shuffleBtn').classList.toggle('active-state', state.shuffle);
-      showToast(state.shuffle ? 'shuffle: true' : 'shuffle: false');
+      showToast(state.shuffle ? 'SHUFFLE: ON' : 'SHUFFLE: OFF');
     }
 
     function cycleRepeat() {
       const modes = ['all', 'one', 'none'];
       state.repeat = modes[(modes.indexOf(state.repeat) + 1) % modes.length];
       document.getElementById('repeatBtn').classList.toggle('active-state', state.repeat !== 'none');
-      showToast(`repeat: "${state.repeat}"`);
+      showToast(`REPEAT: ${state.repeat.toUpperCase()}`);
     }
 
     function seekAudio(val) {
@@ -2038,7 +2069,7 @@
       state.isPlaying = true;
       document.body.classList.add('is-playing');
       const track = state.queue[state.currentIndex];
-      if (track) document.getElementById('fpTelemetry').textContent = `KovaTheGreat // ${track.source || 'LIVE'}`;
+      if (track) document.getElementById('fpTelemetry').textContent = `DECK-08 // ${track.source || 'LIVE'}`;
       if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
       updatePlayerUI();
     });
@@ -2055,7 +2086,7 @@
       navigator.mediaSession.metadata = new MediaMetadata({
         title: track.title,
         artist: track.artist,
-        album: 'KovaTheGreat Music',
+        album: 'KovaTheGreat Deck',
         artwork: track.cover ? [{ src: track.cover, sizes: '512x512', type: 'image/jpeg' }] : []
       });
       navigator.mediaSession.setActionHandler('play', () => { audio.play(); });
@@ -2066,8 +2097,8 @@
 
     async function saveCurrentStreamOffline() {
       const track = state.queue[state.currentIndex];
-      if (!track || track.isLocal || !audio.currentSrc) return showToast('Tidak ada stream aktif');
-      showToast('Menyimpan ke vault...');
+      if (!track || track.isLocal || track.isHls || !audio.currentSrc) return showToast('Stream ini tidak bisa diunduh');
+      showToast('Menyimpan ke VAULT...');
       try {
         const res = await fetch(audio.currentSrc);
         const blob = await res.blob();
@@ -2078,15 +2109,16 @@
           cover: track.cover,
           source: 'VAULT',
           isLocal: true,
+          isHls: false,
           blob
         });
-        showToast('Tersimpan di ./vault');
+        showToast('Tersimpan di VAULT');
       } catch (_) {
-        showToast('Stream terproteksi, tidak bisa diunduh langsung');
+        showToast('Gagal menyimpan offline');
       }
     }
 
-    // --- 4. VIRAL TIKTOK LYRICODE ENGINE ---
+    // --- 4. LYRICODE IDE ENGINE ---
     function cleanSongTitle(raw) {
       return String(raw || '')
         .replace(/\(.*?\)|\[.*?\]|【.*?】/g, '')
@@ -2119,12 +2151,12 @@
       const lines = [
         `const beat = initBassEngine("${title || 'KovaTheGreat Mix'}");`,
         `if (bass.drop() && tempo >= 130) {`,
-        `  kovaTheGreat.activateNeonMode(true);`,
+        `  kovaTheGreat.engageDeck(true);`,
         `  await jedagJedug.kick808("full_bass");`,
         `  return remix.${slug}("viral_tiktok");`,
         `}`,
         `while (audio.isPlaying) {`,
-        `  visuals.pulseCursor("KovaTheGreat");`,
+        `  turntable.spinPlatter("KovaTheGreat");`,
         `  await syncBeatFrame(60);`,
         `}`
       ];
@@ -2158,7 +2190,7 @@
 
       const words = clean.split(/\s+/);
       const pattern = index % 6;
-      const hasEmotion = /(luka|terluka|rela|sedih|hilang|pergi|rindu|cinta|sayang|kedua|sakit|kecewa|selamanya|bass|tiktok|kova)/i.test(clean);
+      const hasEmotion = /(luka|terluka|rela|sedih|hilang|pergi|rindu|cinta|sayang|kedua|sakit|kecewa|selamanya|siji|tuc|kova)/i.test(clean);
 
       if (pattern === 0 && words.length >= 2) {
         const w1 = words[0].toLowerCase();
@@ -2198,7 +2230,7 @@
             isBool ? { type: 'kw', text: 'true' } : { type: 'str', text: `"${val}"` },
             { type: 'op', text: ';' }
           ],
-          badge: hasEmotion ? '✓ KovaTheGreat' : null
+          badge: hasEmotion ? 'KovaTheGreat' : null
         };
       }
 
@@ -2259,7 +2291,7 @@
             { type: 'str', text: `"${rest}"` },
             { type: 'op', text: ');' }
           ],
-          badge: index === totalLines - 1 ? '✓ KovaTheGreat' : null
+          badge: index === totalLines - 1 ? 'KovaTheGreat' : null
         };
       }
 
@@ -2324,11 +2356,9 @@
       const fnSlug = toCamelIdent(title);
       document.getElementById('ideWinTitleText').textContent = `${fnSlug}.ts — KovaTheGreat`;
       document.getElementById('ideTabFile').textContent = `${fnSlug}.ts`;
-      document.getElementById('ideBcFile').textContent = `${fnSlug}.ts`;
-      document.getElementById('ideBcFn').textContent = `fn ${fnSlug}()`;
 
       camera.style.transform = 'none';
-      camera.innerHTML = '<div class="empty-state">// Mengompilasi LyriCode sinkron...</div>';
+      camera.innerHTML = '<div class="empty-box">// Mengompilasi LyriCode sinkron...</div>';
       pillText.innerHTML = `compiling ${escapeHtml(fnSlug)}.ts...<span class="mini-cursor"></span>`;
 
       try {
@@ -2503,8 +2533,8 @@
             <div class="intellisense-box">
               ${nextWords.map((w, wi) => `
                 <div class="is-item ${wi === 0 ? 'sel' : ''}">
-                  <span><span class="is-icon">f</span>${escapeHtml(w)}</span>
-                  <span style="font-size:0.56rem;opacity:0.65;">${wi === 0 ? 'KovaTheGreat' : 'method'}</span>
+                  <span>${escapeHtml(w)}()</span>
+                  <span style="font-size:0.55rem;opacity:0.65;">${wi === 0 ? 'KovaTheGreat' : 'fn'}</span>
                 </div>
               `).join('')}
             </div>
@@ -2546,7 +2576,7 @@
     function toggleCamFollow() {
       state.camFollow3D = !state.camFollow3D;
       const btn = document.getElementById('camToggleBtn');
-      btn.textContent = state.camFollow3D ? 'cam: 3D' : 'cam: flat';
+      btn.textContent = state.camFollow3D ? 'CAM: 3D' : 'CAM: FLAT';
       btn.classList.toggle('on', state.camFollow3D);
       if (!state.camFollow3D) {
         document.getElementById('lyricsCamera').style.transform = 'none';
@@ -2574,11 +2604,11 @@
       modal.innerHTML = `
         <h3>Simpan ke Playlist</h3>
         ${state.playlists.length ? state.playlists.map((pl, idx) => `
-          <button type="button" class="track-item" onclick="addTrackToPlaylist(${idx})">
-            <div class="track-info"><div class="track-title">${escapeHtml(pl.name)}</div><div class="track-artist">${pl.tracks.length} lagu</div></div>
+          <button type="button" class="track-row" onclick="addTrackToPlaylist(${idx})">
+            <div class="t-meta"><div class="t-title">${escapeHtml(pl.name)}</div><div class="t-sub">${pl.tracks.length} lagu</div></div>
           </button>
-        `).join('') : '<p style="font-family:JetBrains Mono,monospace;font-size:0.74rem;color:var(--muted);">// Belum ada playlist.</p>'}
-        <button type="button" class="tool-chip" onclick="closeModal()">Tutup</button>
+        `).join('') : '<p style="font-family:JetBrains Mono,monospace;font-size:0.73rem;color:var(--muted);">// Belum ada playlist.</p>'}
+        <button type="button" class="tool-chip" onclick="closeModal()">TUTUP</button>
       `;
       document.getElementById('modalBackdrop').classList.add('open');
     }
@@ -2605,7 +2635,7 @@
         <h3>Putar Direct Link Audio</h3>
         <input type="text" id="urlTitleInput" placeholder="judul_lagu" />
         <input type="url" id="urlLinkInput" placeholder="https://cdn.example.com/lagu.mp3" />
-        <button type="button" class="primary-btn" onclick="addDirectUrlTrack()">Putar Stream</button>
+        <button type="button" class="key-btn primary" onclick="addDirectUrlTrack()">PLAY STREAM</button>
       `;
       document.getElementById('modalBackdrop').classList.add('open');
     }
@@ -2615,7 +2645,7 @@
       const title = document.getElementById('urlTitleInput').value.trim() || 'Remote Stream';
       if (!url) return;
       closeModal();
-      playFromList([{ id: 'url_' + Date.now(), title, artist: 'KovaTheGreat CDN', url, cover: '', source: 'CDN', isLocal: false }], 0);
+      playFromList([{ id: 'url_' + Date.now(), title, artist: 'KovaTheGreat CDN', url, cover: '', source: 'CDN', isLocal: false, isHls: url.includes('.m3u8') }], 0);
     }
 
     function openCreatePlaylistModal() {
@@ -2623,7 +2653,7 @@
       modal.innerHTML = `
         <h3>Buat Playlist Baru</h3>
         <input type="text" id="newPlaylistName" placeholder="nama_playlist..." />
-        <button type="button" class="primary-btn" onclick="createPlaylist()">Simpan</button>
+        <button type="button" class="key-btn primary" onclick="createPlaylist()">SIMPAN</button>
       `;
       document.getElementById('modalBackdrop').classList.add('open');
     }
@@ -2632,13 +2662,13 @@
     function switchTab(tab) {
       state.tab = tab;
       document.getElementById('mainView').scrollTop = 0;
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
       renderFullTab();
     }
 
     function setHomeVibe(vibe) {
       state.homeVibe = vibe;
-      document.querySelectorAll('#homeVibeStrip .query-chip').forEach(btn => {
+      document.querySelectorAll('#homeVibeStrip .switch-pill').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.vibe === vibe);
       });
       ['dj', 'indo', 'phonk', 'global', 'tokyo'].forEach(key => {
@@ -2665,30 +2695,30 @@
       const cur = state.queue[state.currentIndex];
       const active = cur && cur.id === track.id;
       const initial = (track.title[0] || '♫').toUpperCase();
-      const src = track.isLocal ? 'VAULT' : (track.source || 'YT-HQ');
-      const tagClass = src === 'YT-HQ' ? 'tag yt' : 'tag';
+      const src = track.isLocal ? 'VAULT' : (track.source || 'SC-MP3');
+      const badgeClass = src === 'SC-HLS' ? 'src-badge hls' : 'src-badge';
       const durText = track.duration ? ` • ${formatTime(track.duration)}` : '';
 
       return `
-        <div class="track-item ${active ? 'active' : ''}" data-id="${track.id}" onclick="playFromList(state.${listName}, ${index})">
-          <span class="track-idx">${String(index + 1).padStart(2, '0')}</span>
-          <div class="track-cover">${track.cover ? `<img src="${track.cover}" alt="" loading="lazy" />` : initial}</div>
-          <div class="track-info">
-            <div class="track-title">${escapeHtml(track.title)}</div>
-            <div class="track-artist"><span>${escapeHtml(track.artist)}${durText}</span><span class="${tagClass}">${src}</span></div>
+        <div class="track-row ${active ? 'active' : ''}" data-id="${track.id}" onclick="playFromList(state.${listName}, ${index})">
+          <span class="t-num">${String(index + 1).padStart(2, '0')}</span>
+          <div class="t-art">${track.cover ? `<img src="${track.cover}" alt="" loading="lazy" />` : initial}</div>
+          <div class="t-meta">
+            <div class="t-title">${escapeHtml(track.title)}</div>
+            <div class="t-sub"><span>${escapeHtml(track.artist)}${durText}</span><span class="${badgeClass}">${src}</span></div>
           </div>
-          ${track.isLocal ? `<button type="button" class="mini-action" onclick="deleteLocalTrack('${track.id}', event)">✕</button>` : ''}
+          ${track.isLocal ? `<button type="button" class="del-btn" onclick="deleteLocalTrack('${track.id}', event)">✕</button>` : ''}
         </div>`;
     }
 
     function buildShelfHTML(shelfKey, num, title, list, listName) {
       return `
         <div id="sec-${shelfKey}">
-          <div class="section-title">
-            <span><span class="section-prefix">${num}</span>${title}</span>
-            <div class="section-actions">
-              <button type="button" class="mini-shuffle-btn" onclick="loadShelf('${shelfKey}', '${listName}')">↻ Ganti</button>
-              <span class="badge" id="badge-${shelfKey}">${list.length || '...'}</span>
+          <div class="sec-head">
+            <div class="sec-title"><span class="sec-num">${num}</span>${title}</div>
+            <div class="sec-tools">
+              <button type="button" class="swap-btn" onclick="loadShelf('${shelfKey}', '${listName}')">↻ SWAP</button>
+              <span class="count-tag" id="badge-${shelfKey}">${list.length || '...'}</span>
             </div>
           </div>
           <div class="track-list" id="list-${shelfKey}" style="margin-bottom:20px;">
@@ -2704,121 +2734,131 @@
 
       if (state.tab === 'home') {
         main.innerHTML = `
-          <section class="ide-card">
-            <div class="ide-bar">
-              <div class="window-dots">
-                <span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span>
-              </div>
-              <span class="ide-path">~/kovathegreat/music-studio</span>
+          <section class="deck-unit">
+            <div class="deck-top-strip">
+              <span>ENGINE // <strong>SC-MP3 + HLS + AAC</strong></span>
+              <span id="deckTrackCount">${totalCatalog} TRACKS</span>
             </div>
-            <div class="ide-body">
-              <div class="code-snippet">
-                <span class="tok-kw">const</span> studio = <span class="tok-fn">KovaTheGreat</span>({ tracks: <span class="tok-num" id="heroTotalNum">${totalCatalog}</span>, fps: <span class="tok-str">60</span> });
+            <div class="deck-stage">
+              <canvas id="blackHoleCanvas"></canvas>
+              <div class="deck-overlay">
+                <span class="deck-kicker">RELATIVISTIC AUDIO CORE</span>
+                <div class="deck-headline">Putar Musik &amp; LyriCode Live</div>
               </div>
-              <h1>Putar Lagu &amp; LyriCode Live</h1>
-              <div class="hero-actions">
-                <button type="button" class="primary-btn" id="heroPlayAllBtn" onclick="playRandomFromAll()">▶ Acak Semua (${totalCatalog})</button>
-                <button type="button" class="ghost-btn" onclick="switchTab('search')">&gt;_ Cari Lagu</button>
-                <button type="button" class="ghost-btn" onclick="document.getElementById('fileInput').click()">+ MP3</button>
-              </div>
+            </div>
+            <div class="deck-controls-row">
+              <button type="button" class="key-btn primary" id="heroPlayAllBtn" onclick="playRandomFromAll()">▶ SHUFFLE (${totalCatalog})</button>
+              <button type="button" class="key-btn" onclick="switchTab('search')">SEARCH</button>
+              <button type="button" class="key-btn" onclick="document.getElementById('fileInput').click()">+MP3</button>
             </div>
           </section>
 
-          <div class="chip-strip" id="homeVibeStrip">
+          <div class="switch-strip" id="homeVibeStrip">
             ${HOME_VIBES.map(item => `
-              <button type="button" class="query-chip ${state.homeVibe === item.id ? 'active' : ''}" data-vibe="${item.id}" onclick="setHomeVibe('${item.id}')">${item.label}</button>
+              <button type="button" class="switch-pill ${state.homeVibe === item.id ? 'active' : ''}" data-vibe="${item.id}" onclick="setHomeVibe('${item.id}')">
+                <span class="dot"></span>${item.label}
+              </button>
             `).join('')}
           </div>
 
           ${state.localTracks.length ? `
-            <div class="section-title"><span><span class="section-prefix">//</span>Koleksi Offline</span><span class="badge">${state.localTracks.length}</span></div>
+            <div class="sec-head">
+              <div class="sec-title"><span class="sec-num">00</span>Local Vault</div>
+              <span class="count-tag">${state.localTracks.length}</span>
+            </div>
             <div class="track-list" style="margin-bottom:20px;">
               ${state.localTracks.slice(0, 6).map((t, i) => renderTrackItem(t, i, 'localTracks')).join('')}
             </div>
           ` : ''}
 
-          ${buildShelfHTML('dj', '01', 'DJ TikTok & Jedag Jedug', state.djTiktokHits, 'djTiktokHits')}
+          ${buildShelfHTML('dj', '01', 'DJ TikTok & Koplo Remix', state.djTiktokHits, 'djTiktokHits')}
           ${buildShelfHTML('indo', '02', 'Indo Hits & Galau Malam', state.indoHits, 'indoHits')}
-          ${buildShelfHTML('phonk', '03', 'Phonk, Drift & Slowed Bass', state.phonkHits, 'phonkHits')}
+          ${buildShelfHTML('phonk', '03', 'Phonk & Night Drive', state.phonkHits, 'phonkHits')}
           ${buildShelfHTML('global', '04', 'Global R&B & Heavy Rotation', state.globalHits, 'globalHits')}
-          ${buildShelfHTML('tokyo', '05', 'Anime OST & J-Pop', state.jpopHits, 'jpopHits')}
+          ${buildShelfHTML('tokyo', '05', 'Tokyo Night & Anime OST', state.jpopHits, 'jpopHits')}
 
-          <div class="creator-footer">Built &amp; Styled by <span>KovaTheGreat</span></div>
+          <div class="footer-sign">ENGINEERED BY <span>KOVATHEGREAT</span></div>
         `;
         setHomeVibe(state.homeVibe);
+        startBlackHoleCanvas();
       } else if (state.tab === 'search') {
         main.innerHTML = `
-          <form class="search-box" onsubmit="event.preventDefault(); searchOnlineTracks(document.getElementById('searchInput').value)">
-            <div class="search-field">
-              <span class="prompt-prefix">&gt;_</span>
-              <input type="search" id="searchInput" value="${escapeHtml(state.searchQuery)}" oninput="handleSearchInput(this.value)" placeholder="ketik judul lagu, artis, atau dj tiktok..." autocomplete="off" />
+          <form class="search-bar" onsubmit="event.preventDefault(); searchOnlineTracks(document.getElementById('searchInput').value)">
+            <div class="search-input-box">
+              <span class="search-prompt">&gt;_</span>
+              <input type="search" id="searchInput" value="${escapeHtml(state.searchQuery)}" oninput="handleSearchInput(this.value)" placeholder="dadi siji, dj tiktok, bernadya..." autocomplete="off" />
             </div>
-            <button type="submit" class="primary-btn">Cari</button>
+            <button type="submit" class="key-btn primary">CARI</button>
           </form>
 
-          <div class="chip-strip">
+          <div class="switch-strip">
             ${SEARCH_PRESETS.map(g => `
-              <button type="button" class="query-chip" onclick="searchOnlineTracks('${g.query}')">#${g.label}</button>
+              <button type="button" class="switch-pill" onclick="searchOnlineTracks('${g.query}')">
+                <span class="dot"></span>#${g.label}
+              </button>
             `).join('')}
           </div>
 
           <div id="searchDiscoverSection">
-            <div class="section-title"><span><span class="section-prefix">//</span>Pilihan Populer &amp; DJ TikTok</span><span class="badge">INSTANT</span></div>
-            <div class="discover-grid">
+            <div class="sec-head">
+              <div class="sec-title"><span class="sec-num">//</span>Channel Pilihan</div>
+              <span class="count-tag">DIRECT</span>
+            </div>
+            <div class="genre-matrix">
               ${DISCOVER_CARDS.map(c => `
-                <button type="button" class="discover-card" style="--card-accent:${c.color}" onclick="searchOnlineTracks('${c.query}')">
-                  <span class="discover-tag">${c.tag}</span>
-                  <div class="discover-name">${c.title}</div>
-                  <div class="discover-sub">${c.sub}</div>
+                <button type="button" class="genre-tile" style="--tile-color:${c.color}" onclick="searchOnlineTracks('${c.query}')">
+                  <span class="genre-tile-code">${c.code}</span>
+                  <div class="genre-tile-name">${c.title}</div>
+                  <div class="genre-tile-desc">${c.desc}</div>
                 </button>
               `).join('')}
             </div>
           </div>
 
-          <div class="section-title" id="searchResultHeader" style="display:none;">
-            <span><span class="section-prefix">=&gt;</span>Hasil Pencarian</span>
-            <span class="badge" id="searchCountBadge">0 LAGU</span>
+          <div class="sec-head" id="searchResultHeader" style="display:none;">
+            <div class="sec-title"><span class="sec-num">=&gt;</span>Hasil Pencarian</div>
+            <span class="count-tag" id="searchCountBadge">0 TRACKS</span>
           </div>
 
           <div class="track-list" id="searchResultsList"></div>
 
           <button type="button" class="load-more-btn" id="searchLoadMoreBtn" style="display:none;" onclick="loadMoreSearchResults()">
-            + Muat Lebih Banyak Hasil
+            + LOAD MORE TRACKS
           </button>
 
-          <div class="creator-footer"><span>KovaTheGreat</span> Search Engine</div>
+          <div class="footer-sign"><span>KOVATHEGREAT</span> AUDIO ENGINE</div>
         `;
         patchSearchResultsDOM();
       } else if (state.tab === 'library') {
         main.innerHTML = `
-          <div class="section-title">
-            <span><span class="section-prefix">./</span>Vault Offline (${state.localTracks.length})</span>
-            <button type="button" class="primary-btn" style="padding:7px 12px;font-size:0.75rem;" onclick="document.getElementById('fileInput').click()">+ Import</button>
+          <div class="sec-head">
+            <div class="sec-title"><span class="sec-num">./</span>Offline Vault (${state.localTracks.length})</div>
+            <button type="button" class="key-btn primary" style="padding:7px 11px;font-size:0.68rem;" onclick="document.getElementById('fileInput').click()">+ IMPORT MP3</button>
           </div>
           <div class="track-list">
             ${state.localTracks.length
               ? state.localTracks.map((t, i) => renderTrackItem(t, i, 'localTracks')).join('')
-              : '<div class="empty-state">// Vault masih kosong. Ketuk <b>+ Import</b> untuk memasukkan file MP3 dari HP.</div>'}
+              : '<div class="empty-box">// Vault kosong. Ketuk <b>+ IMPORT MP3</b> untuk memutar file dari HP.</div>'}
           </div>
         `;
       } else if (state.tab === 'playlists') {
         main.innerHTML = `
-          <div class="section-title">
-            <span><span class="section-prefix">[]</span>Playlist Saya</span>
-            <button type="button" class="primary-btn" style="padding:7px 12px;font-size:0.75rem;" onclick="openCreatePlaylistModal()">+ Baru</button>
+          <div class="sec-head">
+            <div class="sec-title"><span class="sec-num">[]</span>Playlist Saya</div>
+            <button type="button" class="key-btn primary" style="padding:7px 11px;font-size:0.68rem;" onclick="openCreatePlaylistModal()">+ BARU</button>
           </div>
           <div class="track-list">
             ${state.playlists.length ? state.playlists.map((pl, idx) => `
-              <div class="track-item" onclick="playPlaylist(${idx})">
-                <span class="track-idx">${String(idx + 1).padStart(2, '0')}</span>
-                <div class="track-cover">▶</div>
-                <div class="track-info">
-                  <div class="track-title">${escapeHtml(pl.name)}</div>
-                  <div class="track-artist">${pl.tracks.length} lagu</div>
+              <div class="track-row" onclick="playPlaylist(${idx})">
+                <span class="t-num">${String(idx + 1).padStart(2, '0')}</span>
+                <div class="t-art">▶</div>
+                <div class="t-meta">
+                  <div class="t-title">${escapeHtml(pl.name)}</div>
+                  <div class="t-sub">${pl.tracks.length} lagu</div>
                 </div>
-                <button type="button" class="mini-action" onclick="event.stopPropagation(); state.playlists.splice(${idx},1); savePlaylists(); renderFullTab();">✕</button>
+                <button type="button" class="del-btn" onclick="event.stopPropagation(); state.playlists.splice(${idx},1); savePlaylists(); renderFullTab();">✕</button>
               </div>
-            `).join('') : '<div class="empty-state">// Belum ada playlist yang dibuat.</div>'}
+            `).join('') : '<div class="empty-box">// Belum ada playlist yang dibuat.</div>'}
           </div>
         `;
       }
