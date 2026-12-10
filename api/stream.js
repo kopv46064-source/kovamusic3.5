@@ -29,9 +29,9 @@ async function getSoundCloudClientId(forceRefresh = false) {
   throw new Error('Gagal mengambil client_id SoundCloud');
 }
 
-async function searchSoundCloud(query, limit = 20, offset = 0, retry = true) {
+async function searchSoundCloud(query, limit = 28, offset = 0, retry = true) {
   const clientId = await getSoundCloudClientId(!retry);
-  const url = `https://api-v2.soundcloud.com/search/tracks?q=${encodeURIComponent(query)}&client_id=${clientId}&limit=32&offset=${offset}`;
+  const url = `https://api-v2.soundcloud.com/search/tracks?q=${encodeURIComponent(query)}&client_id=${clientId}&limit=40&offset=${offset}`;
   const res = await fetch(url, {
     headers: { 'User-Agent': 'Mozilla/5.0' }
   });
@@ -68,7 +68,7 @@ async function searchSoundCloud(query, limit = 20, offset = 0, retry = true) {
     .slice(0, limit);
 }
 
-async function searchSaavn(query, limit = 15, page = 1) {
+async function searchSaavn(query, limit = 18, page = 1) {
   const endpoints = [
     `https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(query)}&limit=${limit}&page=${page}`,
     `https://jiosaavn-api-privatecvc2.vercel.app/search/songs?query=${encodeURIComponent(query)}&limit=${limit}&page=${page}`
@@ -77,7 +77,7 @@ async function searchSaavn(query, limit = 15, page = 1) {
   for (const ep of endpoints) {
     try {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 3000);
+      const timer = setTimeout(() => ctrl.abort(), 3200);
       const res = await fetch(ep, { signal: ctrl.signal });
       clearTimeout(timer);
       if (!res.ok) continue;
@@ -132,7 +132,7 @@ export default async function handler(req, res) {
 
   const { q, sc, page = '1' } = req.query;
   const pageNum = Math.max(1, parseInt(page, 10) || 1);
-  const offset = (pageNum - 1) * 20;
+  const offset = (pageNum - 1) * 28;
 
   try {
     if (sc) {
@@ -166,8 +166,8 @@ export default async function handler(req, res) {
 
     if (q) {
       const [scTracks, svnTracks] = await Promise.all([
-        searchSoundCloud(q, 20, offset).catch(() => []),
-        searchSaavn(q, 15, pageNum).catch(() => [])
+        searchSoundCloud(q, 28, offset).catch(() => []),
+        searchSaavn(q, 18, pageNum).catch(() => [])
       ]);
 
       const merged = deduplicateTracks([...scTracks, ...svnTracks]);
