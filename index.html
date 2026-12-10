@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#000000" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/manifest.json" />
   <title>KovaTheGreat // DECK-08 Audio &amp; LyriCode</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Syne:wght@700;800&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
@@ -24,7 +26,6 @@
       --volt: #ccff00;
       --volt-dim: rgba(204, 255, 0, 0.14);
       --crimson: #ff2e55;
-      --ink: #050507;
       --safe-top: env(safe-area-inset-top, 12px);
       --safe-bottom: env(safe-area-inset-bottom, 12px);
       --tactile: cubic-bezier(0.2, 0.9, 0.3, 1);
@@ -48,6 +49,86 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
+    }
+
+    /* ============================================================
+       HARDWARE LOCK SCREEN (PERSONAL ACCESS ONLY)
+       ============================================================ */
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: #000000;
+      background-image: radial-gradient(#1c1c24 1px, transparent 1px);
+      background-size: 18px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+    }
+
+    .lock-screen.unlocked { display: none; }
+
+    .lock-box {
+      width: 100%;
+      max-width: 350px;
+      background: var(--chassis);
+      border: 1px solid var(--amber);
+      border-radius: 14px;
+      padding: 22px 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.95), 0 0 36px rgba(255, 85, 0, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .lock-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.64rem;
+      font-weight: 800;
+      color: var(--volt);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .lock-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .lock-desc {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .lock-input {
+      width: 100%;
+      background: #000000;
+      border: 1px solid var(--line-hi);
+      border-radius: 9px;
+      padding: 13px 14px;
+      color: #ffffff;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.92rem;
+      letter-spacing: 0.12em;
+      text-align: center;
+      outline: none;
+      user-select: text;
+    }
+
+    .lock-input:focus { border-color: var(--amber); }
+
+    .lock-err {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--crimson);
+      text-align: center;
+      min-height: 16px;
     }
 
     /* ============================================================
@@ -147,14 +228,14 @@
       letter-spacing: 0.04em;
     }
 
-    .header-actions { display: flex; gap: 8px; }
+    .header-actions { display: flex; gap: 7px; }
 
     .hw-btn {
       background: var(--panel);
       border: 1px solid var(--line-hi);
       box-shadow: 0 2px 0 #000, inset 0 1px 0 rgba(255, 255, 255, 0.06);
-      width: 38px;
-      height: 38px;
+      width: 36px;
+      height: 36px;
       border-radius: 9px;
       display: grid;
       place-items: center;
@@ -393,7 +474,7 @@
       color: var(--volt);
     }
 
-    /* Track Rows (Hardware Matrix Style) */
+    /* Track Rows */
     .track-list {
       display: flex;
       flex-direction: column;
@@ -530,9 +611,7 @@
       padding: 0 11px;
     }
 
-    .search-input-box:focus-within {
-      border-color: var(--amber);
-    }
+    .search-input-box:focus-within { border-color: var(--amber); }
 
     .search-prompt {
       font-family: 'JetBrains Mono', monospace;
@@ -749,7 +828,6 @@
       border-radius: 6px;
     }
 
-    /* Vinyl Turntable Stage */
     .turntable-wrap {
       flex: 1;
       display: flex;
@@ -788,9 +866,7 @@
       animation-play-state: paused;
     }
 
-    body.is-playing .vinyl-spin-ring {
-      animation-play-state: running;
-    }
+    body.is-playing .vinyl-spin-ring { animation-play-state: running; }
 
     .vinyl-center {
       width: 52%;
@@ -818,7 +894,6 @@
       z-index: 3;
     }
 
-    /* Animated Tonearm */
     .tonearm {
       position: absolute;
       top: -6px;
@@ -832,9 +907,7 @@
       z-index: 6;
     }
 
-    body.is-playing .tonearm {
-      transform: rotate(12deg);
-    }
+    body.is-playing .tonearm { transform: rotate(12deg); }
 
     .tonearm-pivot {
       width: 22px;
@@ -901,7 +974,6 @@
       animation: blinkCursor 0.75s infinite;
     }
 
-    /* IDE LYRICODE STUDIO */
     .lyricode-panel {
       flex: 1;
       display: none;
@@ -1309,6 +1381,21 @@
 </head>
 <body>
 
+  <!-- PRIVATE HARDWARE LOCK SCREEN (KOVATHEGREAT ONLY) -->
+  <div class="lock-screen" id="lockScreen">
+    <form class="lock-box" onsubmit="event.preventDefault(); unlockDeck();">
+      <div class="lock-tag">
+        <span>PRIVATE DECK // 08</span>
+        <span>LOCKED</span>
+      </div>
+      <div class="lock-title">KovaTheGreat Only</div>
+      <div class="lock-desc">Masukkan PIN pribadi untuk membuka akses audio &amp; LyriCode.</div>
+      <input type="password" class="lock-input" id="deckPinInput" placeholder="••••••" autocomplete="current-password" />
+      <button type="submit" class="key-btn primary" id="unlockSubmitBtn">UNLOCK DECK</button>
+      <div class="lock-err" id="lockErrorMsg"></div>
+    </form>
+  </div>
+
   <header>
     <div class="brand">
       <span class="led-beacon"></span>
@@ -1317,10 +1404,13 @@
     </div>
     <div class="header-actions">
       <button type="button" class="hw-btn" onclick="openUrlModal()" aria-label="Stream URL">
-        <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
       </button>
       <button type="button" class="hw-btn" onclick="document.getElementById('fileInput').click()" aria-label="Import Audio">
-        <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </button>
+      <button type="button" class="hw-btn" onclick="lockDeck()" aria-label="Lock Deck">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
       </button>
       <input type="file" id="fileInput" accept="audio/*" multiple hidden onchange="handleFileImport(event)" />
     </div>
@@ -1470,9 +1560,93 @@
     let lastRenderedCharCount = -1;
     let userScrollingLyrics = false;
     let userScrollTimer = null;
+    let keepAliveCtx = null;
+
+    // --- 0. BACKGROUND AUDIO THREAD KEEP-ALIVE (ANDROID / PWA) ---
+    function ensureBackgroundAudioKeepAlive() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!keepAliveCtx) {
+          keepAliveCtx = new AudioCtx();
+          const osc = keepAliveCtx.createOscillator();
+          const gain = keepAliveCtx.createGain();
+          osc.frequency.value = 30;
+          gain.gain.value = 0.00001; // Inaudible hardware keep-alive
+          osc.connect(gain);
+          gain.connect(keepAliveCtx.destination);
+          osc.start();
+        }
+        if (keepAliveCtx.state === 'suspended') {
+          keepAliveCtx.resume().catch(() => {});
+        }
+      } catch (_) {}
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (state.isPlaying) {
+        ensureBackgroundAudioKeepAlive();
+        if (audio.paused) audio.play().catch(() => {});
+      }
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+
+    // --- PERSONAL ACCESS LOCK ---
+    function getSavedKey() {
+      return localStorage.getItem('kov_deck_key') || '';
+    }
+
+    async function verifyKeyWithServer(pin) {
+      try {
+        const res = await fetch('/api/stream?auth=1', {
+          headers: { 'x-kov-key': pin }
+        });
+        return res.ok;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function unlockDeck() {
+      const input = document.getElementById('deckPinInput');
+      const errEl = document.getElementById('lockErrorMsg');
+      const btn = document.getElementById('unlockSubmitBtn');
+      const pin = input.value.trim();
+      if (!pin) return;
+
+      btn.textContent = 'VERIFYING...';
+      errEl.textContent = '';
+
+      const valid = await verifyKeyWithServer(pin);
+      btn.textContent = 'UNLOCK DECK';
+
+      if (!valid) {
+        errEl.textContent = '// PIN SALAH — AKSES DITOLAK';
+        return;
+      }
+
+      localStorage.setItem('kov_deck_key', pin);
+      document.getElementById('lockScreen').classList.add('unlocked');
+      ensureBackgroundAudioKeepAlive();
+      fetchInitialCatalogs();
+    }
+
+    function lockDeck() {
+      localStorage.removeItem('kov_deck_key');
+      audio.pause();
+      document.getElementById('deckPinInput').value = '';
+      document.getElementById('lockErrorMsg').textContent = '';
+      document.getElementById('lockScreen').classList.remove('unlocked');
+    }
 
     // --- TACTILE HARDWARE BUTTON FLASH ---
     document.addEventListener('pointerdown', (e) => {
+      ensureBackgroundAudioKeepAlive();
       const target = e.target.closest('button, .track-row, .lyricode-strip');
       if (!target) return;
       const rect = target.getBoundingClientRect();
@@ -1539,7 +1713,7 @@
       isPlaying: false,
       shuffle: false,
       repeat: 'all',
-      pitchMode: 'normal', // normal | slowed | nightcore
+      pitchMode: 'normal',
       localTracks: [],
       djTiktokHits: [],
       indoHits: [],
@@ -1558,7 +1732,7 @@
       playToken: 0
     };
 
-    // --- 0. RELATIVISTIC BLACK HOLE AUDIO VISUALIZER ---
+    // --- RELATIVISTIC BLACK HOLE AUDIO VISUALIZER ---
     let bhAnimFrame = null;
     function startBlackHoleCanvas() {
       if (bhAnimFrame) cancelAnimationFrame(bhAnimFrame);
@@ -1568,6 +1742,10 @@
       let phase = 0;
 
       function renderFrame() {
+        if (document.hidden) {
+          bhAnimFrame = requestAnimationFrame(renderFrame);
+          return;
+        }
         const rect = canvas.getBoundingClientRect();
         if (!rect.width || !rect.height) {
           bhAnimFrame = requestAnimationFrame(renderFrame);
@@ -1587,11 +1765,9 @@
 
         ctx.clearRect(0, 0, w, h);
 
-        // Beat envelope when playing
         const beat = state.isPlaying ? (0.5 + 0.5 * Math.sin(phase * 4.2)) : 0.15;
         phase += state.isPlaying ? 0.045 : 0.012;
 
-        // Outer relativistic accretion halo
         const outerR = 64 + beat * 12;
         const glow = ctx.createRadialGradient(cx, cy, 18, cx, cy, outerR);
         glow.addColorStop(0, 'rgba(255, 85, 0, 0.55)');
@@ -1603,7 +1779,6 @@
         ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
         ctx.fill();
 
-        // Tilted accretion disk rings
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(-0.24);
@@ -1616,7 +1791,6 @@
         }
         ctx.restore();
 
-        // Event Horizon core (Pitch black with photon ring)
         ctx.beginPath();
         ctx.arc(cx, cy, 22 + beat * 2, 0, Math.PI * 2);
         ctx.fillStyle = '#000000';
@@ -1625,7 +1799,6 @@
         ctx.strokeStyle = '#ff7a33';
         ctx.stroke();
 
-        // Live spectrum bars along bottom-left
         const barCount = 24;
         for (let i = 0; i < barCount; i++) {
           const val = state.isPlaying
@@ -1717,14 +1890,23 @@
       switchTab('library');
     }
 
-    // --- 2. INCREMENTAL CATALOG LOADER ---
+    // --- 2. INCREMENTAL CATALOG LOADER (WITH AUTH HEADER) ---
     async function searchServerCatalog(query, page = 1, signal) {
+      const key = getSavedKey();
+      if (!key) return [];
       try {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 7500);
         if (signal) signal.addEventListener('abort', () => ctrl.abort(), { once: true });
-        const res = await fetch(`/api/stream?q=${encodeURIComponent(query)}&page=${page}`, { signal: ctrl.signal });
+        const res = await fetch(`/api/stream?q=${encodeURIComponent(query)}&page=${page}`, {
+          headers: { 'x-kov-key': key },
+          signal: ctrl.signal
+        });
         clearTimeout(timer);
+        if (res.status === 401) {
+          lockDeck();
+          return [];
+        }
         if (!res.ok) return [];
         const json = await res.json();
         return (json.items || []).map(it => ({ ...it, isLocal: false }));
@@ -1887,6 +2069,7 @@
 
     function playFromList(list, index) {
       if (!list || !list[index]) return;
+      ensureBackgroundAudioKeepAlive();
       state.queue = list.slice();
       state.currentIndex = index;
       loadAndPlayCurrent();
@@ -1928,6 +2111,7 @@
       const track = state.queue[state.currentIndex];
       if (!track) return;
 
+      ensureBackgroundAudioKeepAlive();
       const playToken = ++state.playToken;
       destroyHls();
       audio.pause();
@@ -1939,6 +2123,7 @@
       }
 
       updatePlayerUI();
+      updateMediaSession(track);
       highlightActiveRowOnly();
       document.getElementById('fpTelemetry').textContent = `DECK-08 // CONNECTING...`;
 
@@ -1957,7 +2142,7 @@
         audio.load();
         audio.play().catch(() => {});
       } else if (track.isHls && window.Hls && Hls.isSupported()) {
-        hlsInstance = new Hls({ maxBufferLength: 20 });
+        hlsInstance = new Hls({ maxBufferLength: 25 });
         hlsInstance.loadSource(track.url);
         hlsInstance.attachMedia(audio);
         hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
@@ -1977,7 +2162,6 @@
           p.then(() => {
             if (state.playToken !== playToken) return;
             document.getElementById('fpTelemetry').textContent = `DECK-08 // ${track.source || 'LIVE'}`;
-            updateMediaSession(track);
           }).catch(() => {});
         }
       }
@@ -1987,6 +2171,7 @@
 
     function togglePlay() {
       if (state.currentIndex === -1) return;
+      ensureBackgroundAudioKeepAlive();
       if (audio.paused) {
         audio.play().catch(() => {});
         state.isPlaying = true;
@@ -1999,6 +2184,7 @@
 
     function nextTrack() {
       if (!state.queue.length) return;
+      ensureBackgroundAudioKeepAlive();
       if (state.shuffle && state.queue.length > 1) {
         let nextIdx = Math.floor(Math.random() * state.queue.length);
         if (nextIdx === state.currentIndex) nextIdx = (nextIdx + 1) % state.queue.length;
@@ -2017,6 +2203,7 @@
 
     function prevTrack() {
       if (!state.queue.length) return;
+      ensureBackgroundAudioKeepAlive();
       if (audio.currentTime > 4) {
         audio.currentTime = 0;
         return;
@@ -2053,10 +2240,24 @@
       document.getElementById('miniProgressBar').style.width = pct + '%';
       document.getElementById('currentTime').textContent = formatTime(audio.currentTime);
       document.getElementById('totalTime').textContent = formatTime(audio.duration);
-      renderLyriCodeFrame(audio.currentTime, audio.duration);
+
+      if ('mediaSession' in navigator && typeof navigator.mediaSession.setPositionState === 'function') {
+        try {
+          navigator.mediaSession.setPositionState({
+            duration: audio.duration,
+            playbackRate: audio.playbackRate || 1,
+            position: audio.currentTime
+          });
+        } catch (_) {}
+      }
+
+      if (!document.hidden) {
+        renderLyriCodeFrame(audio.currentTime, audio.duration);
+      }
     });
 
     audio.addEventListener('ended', () => {
+      ensureBackgroundAudioKeepAlive();
       if (state.repeat === 'one') {
         audio.currentTime = 0;
         audio.play();
@@ -2089,10 +2290,13 @@
         album: 'KovaTheGreat Deck',
         artwork: track.cover ? [{ src: track.cover, sizes: '512x512', type: 'image/jpeg' }] : []
       });
-      navigator.mediaSession.setActionHandler('play', () => { audio.play(); });
+      navigator.mediaSession.setActionHandler('play', () => { ensureBackgroundAudioKeepAlive(); audio.play(); });
       navigator.mediaSession.setActionHandler('pause', () => { audio.pause(); });
       navigator.mediaSession.setActionHandler('previoustrack', prevTrack);
       navigator.mediaSession.setActionHandler('nexttrack', nextTrack);
+      navigator.mediaSession.setActionHandler('seekto', (details) => {
+        if (details.seekTime != null && audio.duration) audio.currentTime = details.seekTime;
+      });
     }
 
     async function saveCurrentStreamOffline() {
@@ -2736,7 +2940,7 @@
         main.innerHTML = `
           <section class="deck-unit">
             <div class="deck-top-strip">
-              <span>ENGINE // <strong>SC-MP3 + HLS + AAC</strong></span>
+              <span>ENGINE // <strong>PRIVATE + BG-LOCK</strong></span>
               <span id="deckTrackCount">${totalCatalog} TRACKS</span>
             </div>
             <div class="deck-stage">
@@ -2891,7 +3095,12 @@
       document.getElementById('camToggleBtn').classList.add('on');
       renderFullTab();
       await initDB();
-      fetchInitialCatalogs();
+
+      const saved = getSavedKey();
+      if (saved && await verifyKeyWithServer(saved)) {
+        document.getElementById('lockScreen').classList.add('unlocked');
+        fetchInitialCatalogs();
+      }
     })();
   </script>
 </body>
