@@ -42,7 +42,7 @@ async function getSoundCloudClientId(forceRefresh = false) {
   throw new Error('SoundCloud client_id unavailable');
 }
 
-async function searchSoundCloud(query, limit = 28, offset = 0, retry = true) {
+async function searchSoundCloud(query, accessKey, limit = 28, offset = 0, retry = true) {
   try {
     const clientId = await getSoundCloudClientId(!retry);
     const url = `https://api-v2.soundcloud.com/search/tracks?q=${encodeURIComponent(query)}&client_id=${clientId}&limit=45&offset=${offset}`;
@@ -51,7 +51,7 @@ async function searchSoundCloud(query, limit = 28, offset = 0, retry = true) {
     }, 4500);
 
     if ((res.status === 401 || res.status === 403) && retry) {
-      return searchSoundCloud(query, limit, offset, false);
+      return searchSoundCloud(query, accessKey, limit, offset, false);
     }
     if (!res.ok) return [];
 
@@ -78,7 +78,7 @@ async function searchSoundCloud(query, limit = 28, offset = 0, retry = true) {
           artist: t.user?.username || 'SoundCloud',
           cover,
           duration: Math.round((t.duration || 0) / 1000),
-          url: `/api/stream?sc=${encodeURIComponent(chosen.url)}`,
+          url: `/api/stream?sc=${encodeURIComponent(chosen.url)}&key=${encodeURIComponent(accessKey)}`,
           isHls,
           source: isHls ? 'SC-HLS' : 'SC-MP3'
         };
@@ -187,12 +187,26 @@ function rankAndMergeTracks(query, scTracks, svnTracks, audTracks) {
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-kov-key');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
-  const { q, sc, page = '1' } = req.query;
+  // PIN pribadi khusus Kov (bisa diubah di Vercel Environment Variables -> KOV_ACCESS_KEY)
+  const expectedKey = process.env.KOV_ACCESS_KEY || 'kova2026';
+  const providedKey = String(req.headers['x-kov-key'] || req.query.key || '').trim();
+
+  if (!providedKey || providedKey !== expectedKey) {
+    return res.status(401).json({ error: 'ACCESS DENIED // KOVATHEGREAT ONLY' });
+  }
+
+  const { q, sc, page = '1', auth } = req.query;
+
+  if (auth === '1') {
+    return res.status(200).json({ ok: true, owner: 'KovaTheGreat' });
+  }
+
   const pageNum = Math.max(1, parseInt(page, 10) || 1);
   const offset = (pageNum - 1) * 28;
 
@@ -228,7 +242,7 @@ export default async function handler(req, res) {
 
     if (q) {
       const [scTracks, svnTracks, audTracks] = await Promise.all([
-        searchSoundCloud(q, 28, offset),
+        searchSoundCloud(q, providedKey, 28, offset),
         searchSaavn(q, 18, pageNum),
         pageNum === 1 ? searchAudius(q, 12) : Promise.resolve([])
       ]);
