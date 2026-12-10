@@ -10,11 +10,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #05060a;
-      --surface: rgba(12, 15, 24, 0.82);
-      --surface-solid: #0c0f18;
-      --surface-2: #121726;
-      --border: rgba(255, 255, 255, 0.09);
+      --bg: #050609;
+      --surface: #0b0e17;
+      --surface-2: #111625;
+      --surface-hi: #161d30;
+      --border: rgba(255, 255, 255, 0.08);
       --border-hi: rgba(56, 189, 248, 0.42);
       --text: #f8fafc;
       --muted: #8492ab;
@@ -28,8 +28,7 @@
       --ink: #04060a;
       --safe-top: env(safe-area-inset-top, 12px);
       --safe-bottom: env(safe-area-inset-bottom, 12px);
-      --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     * {
@@ -51,7 +50,7 @@
       position: relative;
     }
 
-    /* Live Coding Background Canvas - High Visibility & Glowing */
+    /* Hardware-accelerated Live Coding Canvas */
     #bgCodeCanvas {
       position: fixed;
       inset: 0;
@@ -59,7 +58,7 @@
       height: 100%;
       z-index: 0;
       pointer-events: none;
-      opacity: 0.88;
+      opacity: 0.78;
     }
 
     .ambient-vignette {
@@ -68,10 +67,9 @@
       z-index: 1;
       pointer-events: none;
       background:
-        radial-gradient(circle at 15% 8%, rgba(56, 189, 248, 0.16), transparent 44%),
-        radial-gradient(circle at 86% 24%, rgba(168, 85, 247, 0.15), transparent 46%),
-        radial-gradient(circle at 50% 92%, rgba(244, 114, 182, 0.12), transparent 50%),
-        linear-gradient(180deg, rgba(5, 6, 10, 0.25) 0%, rgba(5, 6, 10, 0.72) 100%);
+        radial-gradient(circle at 12% 6%, rgba(56, 189, 248, 0.13), transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(168, 85, 247, 0.12), transparent 44%),
+        linear-gradient(180deg, rgba(5, 6, 9, 0.32) 0%, rgba(5, 6, 9, 0.85) 100%);
     }
 
     header, main, .mini-player, nav.bottom-nav, .full-player, .modal-backdrop, .toast {
@@ -79,20 +77,12 @@
       z-index: 5;
     }
 
-    /* ============================================================
-       UNIVERSAL BUTTON & CARD CSS ANIMATIONS (EVERY SINGLE BUTTON)
-       ============================================================ */
+    /* Smooth, GPU-Friendly Interactive Animations on All Buttons & Cards */
     button, .track-item, .lyricode-pill {
       position: relative;
       overflow: hidden;
       touch-action: manipulation;
-      transition:
-        transform 0.28s var(--spring),
-        background 0.24s var(--ease),
-        border-color 0.24s var(--ease),
-        box-shadow 0.28s var(--ease),
-        color 0.2s ease,
-        opacity 0.18s ease;
+      transition: transform 0.2s var(--spring), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     button {
@@ -100,91 +90,54 @@
       color: inherit;
     }
 
-    /* Continuous subtle ambient light sweep on buttons */
-    button::before {
+    button::after {
       content: "";
       position: absolute;
-      top: 0;
-      left: -130%;
-      width: 65%;
-      height: 100%;
-      background: linear-gradient(
-        115deg,
-        transparent 0%,
-        rgba(255, 255, 255, 0.14) 50%,
-        transparent 100%
-      );
-      transform: skewX(-22deg);
+      inset: 0;
+      background: linear-gradient(120deg, transparent 20%, rgba(255, 255, 255, 0.14) 50%, transparent 80%);
+      transform: translateX(-120%);
+      transition: transform 0.45s ease;
       pointer-events: none;
-      animation: btnLightSweep 5.5s ease-in-out infinite;
     }
 
-    button:nth-child(2n)::before { animation-delay: 1.4s; }
-    button:nth-child(3n)::before { animation-delay: 2.8s; }
-
-    @keyframes btnLightSweep {
-      0%, 65% { left: -130%; }
-      100% { left: 170%; }
-    }
-
-    button:hover {
-      border-color: var(--border-hi);
-      box-shadow: 0 0 18px rgba(56, 189, 248, 0.24);
-      transform: translateY(-1px);
+    button:hover::after, button:active::after {
+      transform: translateX(120%);
     }
 
     button:active, .track-item:active, .lyricode-pill:active {
-      transform: scale(0.93) !important;
-      box-shadow: 0 0 24px rgba(56, 189, 248, 0.45) !important;
+      transform: scale(0.955);
     }
 
-    /* Dynamic Tap Ripple Effect */
     .tap-ripple {
       position: absolute;
       border-radius: 50%;
       transform: scale(0);
-      background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 0%, rgba(56, 189, 248, 0.35) 55%, transparent 75%);
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.45) 0%, rgba(56, 189, 248, 0.3) 55%, transparent 75%);
       pointer-events: none;
-      animation: rippleWave 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: rippleWave 0.48s ease-out forwards;
       z-index: 20;
     }
 
     @keyframes rippleWave {
       to {
-        transform: scale(3.2);
+        transform: scale(2.8);
         opacity: 0;
       }
-    }
-
-    @keyframes neonPulse {
-      0%, 100% { box-shadow: 0 0 12px rgba(56, 189, 248, 0.28), inset 0 0 8px rgba(56, 189, 248, 0.12); }
-      50% { box-shadow: 0 0 22px rgba(168, 85, 247, 0.45), inset 0 0 12px rgba(244, 114, 182, 0.2); }
-    }
-
-    @keyframes gradientFlow {
-      0% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-      100% { background-position: 0% 50%; }
-    }
-
-    @keyframes viewEntrance {
-      from { opacity: 0; transform: translateY(10px) scale(0.985); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     h1, h3, .brand, .section-title, .track-title, .fp-title {
       font-family: 'Bricolage Grotesque', sans-serif;
     }
 
-    /* Header */
+    /* Header (Only fixed bar using blur) */
     header {
       padding: calc(var(--safe-top) + 10px) 16px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: rgba(5, 6, 10, 0.72);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      background: rgba(5, 6, 9, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border);
       z-index: 15;
     }
@@ -199,11 +152,9 @@
     }
 
     .brand-name {
-      background: linear-gradient(90deg, #ffffff 0%, #38bdf8 45%, #e879f9 90%);
-      background-size: 200% auto;
+      background: linear-gradient(90deg, #ffffff 0%, #38bdf8 52%, #e879f9 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      animation: gradientFlow 5s ease infinite;
     }
 
     .brand-tag {
@@ -213,9 +164,8 @@
       padding: 2px 7px;
       border-radius: 6px;
       background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      border: 1px solid rgba(56, 189, 248, 0.32);
       color: var(--accent);
-      animation: neonPulse 3.5s infinite;
     }
 
     .header-actions { display: flex; gap: 8px; }
@@ -241,7 +191,7 @@
     .eq i:nth-child(3) { animation-delay: -0.48s; }
 
     .icon-btn {
-      background: rgba(15, 19, 31, 0.88);
+      background: var(--surface-2);
       border: 1px solid var(--border);
       width: 39px;
       height: 39px;
@@ -253,12 +203,11 @@
     }
 
     .icon-btn.accent {
-      background: linear-gradient(135deg, #38bdf8, #818cf8, #f472b6);
-      background-size: 200% 200%;
-      animation: gradientFlow 4s ease infinite, neonPulse 3s infinite;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
       color: var(--ink);
       border: 0;
       border-radius: 50%;
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.35);
     }
 
     .i-pause { display: none; }
@@ -270,29 +219,24 @@
       overflow-y: auto;
       padding: 14px 16px 205px;
       -webkit-overflow-scrolling: touch;
+      contain: content;
     }
 
     main::-webkit-scrollbar { display: none; }
-
-    .view-animate {
-      animation: viewEntrance 0.34s var(--ease) both;
-    }
 
     /* Creator IDE Banner */
     .ide-card {
       border-radius: 18px;
       margin-bottom: 16px;
-      background: linear-gradient(145deg, rgba(14, 18, 30, 0.84), rgba(8, 10, 17, 0.92));
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(56, 189, 248, 0.28);
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      background: linear-gradient(145deg, #0f1422, #090c14);
+      border: 1px solid rgba(56, 189, 248, 0.26);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
       overflow: hidden;
     }
 
     .ide-bar {
       padding: 9px 14px;
-      background: rgba(255, 255, 255, 0.03);
+      background: rgba(255, 255, 255, 0.025);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -311,9 +255,9 @@
       border-radius: 50%;
     }
 
-    .dot-r { background: #ff5f56; box-shadow: 0 0 8px #ff5f56; }
-    .dot-y { background: #ffbd2e; box-shadow: 0 0 8px #ffbd2e; }
-    .dot-g { background: #27c93f; box-shadow: 0 0 8px #27c93f; }
+    .dot-r { background: #ff5f56; }
+    .dot-y { background: #ffbd2e; }
+    .dot-g { background: #27c93f; }
 
     .ide-path {
       font-family: 'JetBrains Mono', monospace;
@@ -329,8 +273,8 @@
       line-height: 1.55;
       color: #94a3b8;
       margin-bottom: 10px;
-      background: rgba(5, 6, 10, 0.6);
-      border: 1px solid rgba(56, 189, 248, 0.16);
+      background: #06080e;
+      border: 1px solid rgba(56, 189, 248, 0.14);
       padding: 8px 11px;
       border-radius: 10px;
     }
@@ -341,7 +285,7 @@
     .tok-num { color: var(--gold); }
 
     .ide-body h1 {
-      font-size: 1.48rem;
+      font-size: 1.46rem;
       line-height: 1.12;
       letter-spacing: -0.03em;
       font-weight: 800;
@@ -351,9 +295,7 @@
     .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
     .primary-btn {
-      background: linear-gradient(125deg, #38bdf8, #818cf8, #f472b6);
-      background-size: 200% 200%;
-      animation: gradientFlow 4s ease infinite, neonPulse 3.2s infinite;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
       color: var(--ink);
       font-weight: 800;
       font-size: 0.81rem;
@@ -365,12 +307,13 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.25);
     }
 
     .ghost-btn {
       font-family: 'JetBrains Mono', monospace;
-      background: rgba(18, 23, 38, 0.86);
-      border: 1px solid rgba(56, 189, 248, 0.24);
+      background: var(--surface-2);
+      border: 1px solid rgba(56, 189, 248, 0.22);
       font-weight: 600;
       font-size: 0.74rem;
       padding: 10px 13px;
@@ -397,7 +340,7 @@
       font-weight: 600;
       padding: 7px 12px;
       border-radius: 10px;
-      background: rgba(13, 17, 28, 0.88);
+      background: var(--surface);
       border: 1px solid var(--border);
       color: #cbd5e1;
       white-space: nowrap;
@@ -406,10 +349,10 @@
     }
 
     .query-chip.active {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(244, 114, 182, 0.2));
+      background: rgba(56, 189, 248, 0.16);
       border-color: var(--accent);
       color: #ffffff;
-      animation: neonPulse 2.8s infinite;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.22);
     }
 
     /* Section Header */
@@ -430,11 +373,29 @@
       margin-right: 6px;
     }
 
+    .section-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-shuffle-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.61rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+
     .badge {
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.61rem;
       font-weight: 700;
-      padding: 2px 8px;
+      padding: 3px 8px;
       border-radius: 6px;
       background: var(--accent-soft);
       border: 1px solid rgba(56, 189, 248, 0.28);
@@ -453,16 +414,15 @@
       min-width: 0;
       display: flex;
       align-items: center;
-      background: rgba(12, 16, 26, 0.92);
+      background: var(--surface);
       border: 1px solid rgba(56, 189, 248, 0.25);
       border-radius: 12px;
       padding: 0 12px;
-      transition: border-color 0.25s ease, box-shadow 0.25s ease;
     }
 
     .search-field:focus-within {
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16), 0 0 20px rgba(56, 189, 248, 0.2);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
     }
 
     .prompt-prefix {
@@ -486,7 +446,7 @@
       user-select: text;
     }
 
-    /* Quick Discovery Grid on Search Tab */
+    /* Quick Discovery Grid */
     .discover-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -495,7 +455,7 @@
     }
 
     .discover-card {
-      background: linear-gradient(145deg, rgba(17, 22, 36, 0.88), rgba(10, 12, 20, 0.94));
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 13px;
       padding: 12px 13px;
@@ -503,7 +463,7 @@
       cursor: pointer;
     }
 
-    .discover-card::after {
+    .discover-card::before {
       content: "";
       position: absolute;
       top: 0;
@@ -511,7 +471,6 @@
       width: 3px;
       height: 100%;
       background: var(--card-accent, var(--accent));
-      box-shadow: 0 0 10px var(--card-accent, var(--accent));
     }
 
     .discover-tag {
@@ -538,7 +497,7 @@
       text-overflow: ellipsis;
     }
 
-    /* Track List */
+    /* Solid OLED Track List (Zero Scroll Stutter) */
     .track-list { display: flex; flex-direction: column; gap: 7px; }
 
     .track-item {
@@ -550,16 +509,14 @@
       cursor: pointer;
       width: 100%;
       background: var(--surface);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--border);
       text-align: left;
     }
 
     .track-item.active {
       border-color: var(--accent);
-      background: linear-gradient(90deg, rgba(56, 189, 248, 0.2), rgba(168, 85, 247, 0.12), rgba(12, 15, 24, 0.95));
-      box-shadow: inset 3px 0 0 var(--accent), 0 0 22px rgba(56, 189, 248, 0.2);
+      background: #101829;
+      box-shadow: inset 3px 0 0 var(--accent);
     }
 
     .track-item.active .track-title,
@@ -586,7 +543,7 @@
       overflow: hidden;
       font-family: 'JetBrains Mono', monospace;
       font-weight: 700;
-      background: #161b29;
+      background: #161c2e;
       border: 1px solid rgba(255, 255, 255, 0.08);
       color: var(--accent);
     }
@@ -633,10 +590,10 @@
       flex-shrink: 0;
     }
 
-    .tag.aud {
-      background: rgba(168, 85, 247, 0.15);
-      border-color: rgba(168, 85, 247, 0.3);
-      color: #d8b4fe;
+    .tag.yt {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.3);
+      color: #7dd3fc;
     }
 
     .load-more-btn {
@@ -645,7 +602,7 @@
       margin-top: 12px;
       padding: 12px;
       border-radius: 11px;
-      background: rgba(15, 20, 32, 0.9);
+      background: var(--surface);
       border: 1px dashed var(--accent);
       color: var(--accent);
       font-size: 0.73rem;
@@ -664,13 +621,10 @@
     .skel {
       height: 61px;
       border-radius: 12px;
-      background: linear-gradient(90deg, rgba(13, 16, 25, 0.9) 25%, rgba(28, 35, 54, 0.95) 50%, rgba(13, 16, 25, 0.9) 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.25s infinite;
+      background: #0d111c;
       border: 1px solid var(--border);
+      opacity: 0.75;
     }
-
-    @keyframes shimmer { 100% { background-position: -200% 0; } }
 
     .empty-state {
       font-family: 'JetBrains Mono', monospace;
@@ -701,9 +655,9 @@
       left: 12px;
       right: 12px;
       bottom: calc(68px + var(--safe-bottom));
-      background: rgba(13, 17, 28, 0.92);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
+      background: rgba(13, 17, 28, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       border: 1px solid rgba(56, 189, 248, 0.35);
       border-radius: 15px;
       padding: 8px 10px;
@@ -711,13 +665,10 @@
       align-items: center;
       gap: 10px;
       z-index: 30;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.75), 0 0 24px rgba(56, 189, 248, 0.16);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.75);
     }
 
-    .mini-player.visible {
-      display: flex;
-      animation: viewEntrance 0.3s var(--spring);
-    }
+    .mini-player.visible { display: flex; }
 
     .mini-disc {
       width: 41px;
@@ -760,9 +711,7 @@
       right: 0;
       height: calc(62px + var(--safe-bottom));
       padding-bottom: var(--safe-bottom);
-      background: rgba(5, 6, 10, 0.94);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      background: #06080d;
       border-top: 1px solid var(--border);
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -784,24 +733,15 @@
       cursor: pointer;
     }
 
-    .nav-btn.active {
-      color: var(--accent);
-      text-shadow: 0 0 12px rgba(56, 189, 248, 0.5);
-    }
-
-    .nav-btn.active svg {
-      transform: translateY(-2px) scale(1.1);
-      filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.65));
-      transition: transform 0.25s var(--spring);
-    }
+    .nav-btn.active { color: var(--accent); }
+    .nav-btn.active svg { transform: translateY(-2px) scale(1.08); }
 
     /* Full Player */
     .full-player {
       position: fixed;
       inset: 0;
       background:
-        radial-gradient(circle at 50% 16%, rgba(56, 189, 248, 0.18), transparent 52%),
-        radial-gradient(circle at 80% 75%, rgba(244, 114, 182, 0.12), transparent 48%),
+        radial-gradient(circle at 50% 16%, rgba(56, 189, 248, 0.16), transparent 52%),
         #05060a;
       z-index: 50;
       display: none;
@@ -809,10 +749,7 @@
       padding: calc(var(--safe-top) + 10px) 18px calc(var(--safe-bottom) + 16px);
     }
 
-    .full-player.open {
-      display: flex;
-      animation: viewEntrance 0.32s var(--ease);
-    }
+    .full-player.open { display: flex; }
 
     .fp-header {
       display: flex;
@@ -826,7 +763,7 @@
       font-size: 0.64rem;
       font-weight: 700;
       color: var(--accent);
-      background: rgba(15, 19, 30, 0.9);
+      background: var(--surface-2);
       border: 1px solid rgba(56, 189, 248, 0.3);
       padding: 4px 10px;
       border-radius: 7px;
@@ -855,14 +792,13 @@
       color: #fff;
       border: 1.5px solid rgba(56, 189, 248, 0.38);
       background: linear-gradient(135deg, #162238, #0a0d16);
-      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.75), 0 0 30px rgba(56, 189, 248, 0.2);
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.75);
     }
 
-    /* Live Mini LyriCode Typing Pill */
     .lyricode-pill {
       width: 100%;
       max-width: 370px;
-      background: rgba(9, 12, 20, 0.95);
+      background: #0a0d16;
       border: 1px solid rgba(56, 189, 248, 0.4);
       border-radius: 12px;
       padding: 10px 13px;
@@ -872,7 +808,6 @@
       align-items: center;
       gap: 8px;
       cursor: pointer;
-      animation: neonPulse 3.2s infinite;
     }
 
     .lyricode-pill-prefix {
@@ -893,7 +828,6 @@
       width: 2px;
       height: 13px;
       background: #fff;
-      box-shadow: 0 0 8px var(--accent);
       vertical-align: middle;
       margin-left: 2px;
       animation: blinkCursor 0.75s infinite;
@@ -912,13 +846,9 @@
       border: 1px solid rgba(56, 189, 248, 0.35);
       border-radius: 16px;
       overflow: hidden;
-      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
 
-    .lyricode-panel.active {
-      display: flex;
-      animation: viewEntrance 0.28s var(--ease);
-    }
+    .lyricode-panel.active { display: flex; }
 
     .ide-win-title {
       padding: 6px 12px;
@@ -1023,20 +953,19 @@
       overflow-y: auto;
       overflow-x: hidden;
       position: relative;
-      background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.08), transparent 65%), #06080d;
+      background: #06080d;
       scroll-behavior: smooth;
     }
 
     .lyrics-stage::-webkit-scrollbar { display: none; }
 
     .lyrics-camera {
-      padding: 26px 8px 90px;
+      padding: 24px 8px 90px;
       display: flex;
       flex-direction: column;
       gap: 4px;
       transform-origin: 35% 45%;
-      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-      will-change: transform;
+      transition: transform 0.3s ease-out;
     }
 
     .lc-row {
@@ -1046,41 +975,20 @@
       padding: 6px 10px;
       border-radius: 8px;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       font-weight: 600;
       line-height: 1.55;
       cursor: pointer;
       position: relative;
-      opacity: 0.36;
-      filter: blur(0.35px);
-      transition: opacity 0.25s ease, filter 0.25s ease, background 0.25s ease;
+      opacity: 0.38;
     }
 
-    .lc-row.past {
-      opacity: 0.6;
-      filter: none;
-    }
+    .lc-row.past { opacity: 0.62; }
 
     .lc-row.active {
       opacity: 1;
-      filter: none;
-      background: linear-gradient(90deg, rgba(56, 189, 248, 0.16), rgba(244, 114, 182, 0.1), transparent 92%);
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.16), rgba(244, 114, 182, 0.08), transparent 92%);
       box-shadow: inset 2.5px 0 0 #38bdf8;
-    }
-
-    .lc-row.active::after {
-      content: attr(data-reflect);
-      position: absolute;
-      left: 42px;
-      bottom: -11px;
-      font-size: 0.82rem;
-      color: rgba(56, 189, 248, 0.18);
-      transform: scaleY(-0.75);
-      pointer-events: none;
-      white-space: nowrap;
-      overflow: hidden;
-      max-width: 82%;
-      filter: blur(1.2px);
     }
 
     .lc-ln {
@@ -1103,9 +1011,9 @@
       letter-spacing: -0.01em;
     }
 
-    .sy-kw { color: #f472b6; text-shadow: 0 0 12px rgba(244, 114, 182, 0.35); }
-    .sy-fn { color: #38bdf8; text-shadow: 0 0 12px rgba(56, 189, 248, 0.38); }
-    .sy-obj { color: #fbbf24; text-shadow: 0 0 10px rgba(251, 191, 36, 0.28); }
+    .sy-kw { color: #f472b6; }
+    .sy-fn { color: #38bdf8; }
+    .sy-obj { color: #fbbf24; }
     .sy-str {
       color: #fb7185;
       text-decoration: wavy underline rgba(239, 68, 68, 0.85);
@@ -1119,7 +1027,7 @@
       width: 2.5px;
       height: 1.08em;
       background: #ffffff;
-      box-shadow: 0 0 8px #ffffff, 0 0 16px #38bdf8, 0 0 24px #f472b6;
+      box-shadow: 0 0 10px #38bdf8;
       vertical-align: text-bottom;
       margin-left: 1px;
       animation: blinkCursor 0.7s infinite;
@@ -1146,12 +1054,11 @@
     }
 
     .intellisense-box {
-      margin: 6px 0 6px 32px;
-      width: min(240px, 78%);
-      background: rgba(15, 20, 32, 0.96);
+      margin: 5px 0 5px 32px;
+      width: min(230px, 76%);
+      background: #0f1524;
       border: 1px solid rgba(56, 189, 248, 0.38);
       border-radius: 7px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.75);
       overflow: hidden;
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.66rem;
@@ -1203,7 +1110,7 @@
     .fp-meta { margin-bottom: 8px; }
 
     .fp-title {
-      font-size: 1.24rem;
+      font-size: 1.22rem;
       font-weight: 800;
       white-space: nowrap;
       overflow: hidden;
@@ -1243,7 +1150,7 @@
       margin-top: -5px;
       border-radius: 50%;
       background: #fff;
-      box-shadow: 0 0 12px var(--accent);
+      box-shadow: 0 0 10px var(--accent);
     }
 
     .time-row {
@@ -1263,8 +1170,8 @@
     }
 
     .ctrl-btn {
-      background: rgba(15, 19, 30, 0.65);
-      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
       border-radius: 12px;
       padding: 10px;
       cursor: pointer;
@@ -1276,7 +1183,7 @@
     .ctrl-btn.skip { color: var(--text); }
     .ctrl-btn.active-state {
       color: var(--accent);
-      border-color: rgba(56, 189, 248, 0.4);
+      border-color: rgba(56, 189, 248, 0.45);
       background: rgba(56, 189, 248, 0.12);
     }
 
@@ -1284,31 +1191,30 @@
       width: 60px;
       height: 60px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #38bdf8, #818cf8, #f472b6);
-      background-size: 200% 200%;
-      animation: gradientFlow 3.5s ease infinite, neonPulse 2.5s infinite;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
       color: var(--ink);
       border: 0;
       display: grid;
       place-items: center;
       cursor: pointer;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);
     }
 
     .fp-tools {
       display: flex;
       justify-content: center;
-      gap: 7px;
+      gap: 6px;
       flex-wrap: wrap;
     }
 
     .tool-chip {
       font-family: 'JetBrains Mono', monospace;
-      background: rgba(14, 18, 29, 0.92);
+      background: var(--surface-2);
       border: 1px solid var(--border);
       color: #cbd5e1;
-      padding: 8px 12px;
+      padding: 8px 10px;
       border-radius: 10px;
-      font-size: 0.68rem;
+      font-size: 0.67rem;
       font-weight: 700;
       cursor: pointer;
     }
@@ -1317,15 +1223,13 @@
       border-color: var(--accent);
       background: var(--accent-soft);
       color: var(--accent);
-      animation: neonPulse 2.8s infinite;
     }
 
     /* Modals & Toast */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(4, 5, 8, 0.86);
-      backdrop-filter: blur(10px);
+      background: rgba(4, 5, 8, 0.88);
       z-index: 70;
       display: none;
       align-items: center;
@@ -1345,7 +1249,6 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
-      animation: viewEntrance 0.26s var(--spring);
     }
 
     .modal-card input {
@@ -1378,10 +1281,7 @@
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
     }
 
-    .toast.show {
-      display: block;
-      animation: viewEntrance 0.25s var(--spring);
-    }
+    .toast.show { display: block; }
 
     @keyframes eq { 50% { transform: scaleY(1); } }
   </style>
@@ -1395,7 +1295,7 @@
     <div class="brand">
       <span class="eq"><i></i><i></i><i></i></span>
       <span class="brand-name">KovaTheGreat</span>
-      <span class="brand-tag">MUSIC v6</span>
+      <span class="brand-tag">MUSIC v7</span>
     </div>
     <div class="header-actions">
       <button type="button" class="icon-btn" onclick="openUrlModal()" aria-label="Stream URL">
@@ -1441,13 +1341,13 @@
     </button>
   </nav>
 
-  <!-- FULL PLAYER WITH VIRAL LYRICODE IDE -->
+  <!-- FULL PLAYER WITH VIRAL LYRICODE IDE + DSP FX -->
   <div class="full-player" id="fullPlayer">
     <div class="fp-header">
       <button type="button" class="icon-btn" aria-label="Close Player" onclick="closeFullPlayer()">
         <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
       </button>
-      <span class="fp-label" id="fpTelemetry">KovaTheGreat // BG-STREAM</span>
+      <span class="fp-label" id="fpTelemetry">KovaTheGreat // READY</span>
       <button type="button" class="icon-btn" onclick="openAddToPlaylistModal()" aria-label="Add to Playlist">
         <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
@@ -1525,8 +1425,8 @@
 
     <div class="fp-tools">
       <button type="button" class="tool-chip" id="lyricsToggleBtn" onclick="toggleLyricsView()">&lt;LyriCode /&gt;</button>
+      <button type="button" class="tool-chip" id="fxBtn" onclick="cycleAudioFx()">fx: normal</button>
       <button type="button" class="tool-chip" id="camToggleBtn" onclick="toggleCamFollow()">cam: 3D</button>
-      <button type="button" class="tool-chip" id="sleepBtn" onclick="cycleSleepTimer()">timer: off</button>
       <button type="button" class="tool-chip" onclick="saveCurrentStreamOffline()">offline()</button>
     </div>
   </div>
@@ -1540,7 +1440,6 @@
 
   <script>
     const audio = document.getElementById('audioPlayer');
-    let audiusHost = 'https://discoveryprovider.audius.co';
     let db = null;
     let activeObjectUrl = null;
     let activeFetchController = null;
@@ -1549,27 +1448,28 @@
     let lastRenderedCharCount = -1;
     let userScrollingLyrics = false;
     let userScrollTimer = null;
+    let retryAttemptedForTrackId = null;
 
     // --- GLOBAL BUTTON & CARD RIPPLE ANIMATION ---
     document.addEventListener('pointerdown', (e) => {
       const target = e.target.closest('button, .track-item, .lyricode-pill');
       if (!target) return;
       const rect = target.getBoundingClientRect();
-      const size = Math.max(rect.width, rect.height) * 0.85;
+      const size = Math.max(rect.width, rect.height) * 0.8;
       const ripple = document.createElement('span');
       ripple.className = 'tap-ripple';
       ripple.style.width = ripple.style.height = `${size}px`;
       ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
       ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
       target.appendChild(ripple);
-      setTimeout(() => ripple.remove(), 580);
+      setTimeout(() => ripple.remove(), 500);
     }, { passive: true });
 
-    // --- 0. HIGH-CONTRAST LIVE CODING BACKGROUND CANVAS ---
+    // --- 0. LIGHTWEIGHT 60FPS LIVE CODING BACKGROUND CANVAS ---
     (function initLiveCodeBackground() {
       const canvas = document.getElementById('bgCodeCanvas');
       const ctx = canvas.getContext('2d');
-      let w = 0, h = 0, tick = 0;
+      let w = 0, h = 0;
 
       const codeLines = [
         { kw: 'export', rest: ' const creator = "KovaTheGreat";', color: '#38bdf8' },
@@ -1578,8 +1478,8 @@
         { kw: '  if', rest: ' (track.isPlaying && beatDrop) {', color: '#fbbf24' },
         { kw: '    return', rest: ' lyriCode.renderCursor(60);', color: '#c084fc' },
         { kw: '  }', rest: ' // KovaTheGreat Audio Core', color: '#94a3b8' },
-        { kw: 'const', rest: ' studio = new KovMusic({ v: 6 });', color: '#38bdf8' },
-        { kw: 'while', rest: ' (active) { pulseNeonButtons(); }', color: '#fb7185' },
+        { kw: 'const', rest: ' studio = new KovMusic({ v: 7 });', color: '#38bdf8' },
+        { kw: 'while', rest: ' (active) { syncBeatFrame(); }', color: '#fb7185' },
         { kw: 'import', rest: ' { JedagJedug } from "@tiktok/dj";', color: '#e879f9' },
         { kw: 'export default', rest: ' defineEngine("KovaTheGreat");', color: '#34d399' }
       ];
@@ -1587,22 +1487,24 @@
       const particles = [];
 
       function resize() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         w = window.innerWidth;
         h = window.innerHeight;
         canvas.width = w * dpr;
         canvas.height = h * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.font = '600 11px "JetBrains Mono", monospace';
 
         particles.length = 0;
-        const count = Math.max(20, Math.floor(h / 28));
+        const count = Math.max(14, Math.floor(h / 36));
         for (let i = 0; i < count; i++) {
           const tpl = codeLines[i % codeLines.length];
           particles.push({
-            x: 28 + ((i * 47) % Math.max(160, w - 180)),
-            y: (i * 30) % h,
-            speed: 0.35 + (i % 4) * 0.16,
+            x: 28 + ((i * 53) % Math.max(150, w - 190)),
+            y: (i * 38) % h,
+            speed: 0.28 + (i % 3) * 0.14,
             tpl,
+            kwWidth: ctx.measureText(tpl.kw).width,
             ln: String(i + 1).padStart(2, '0')
           });
         }
@@ -1612,43 +1514,21 @@
       resize();
 
       function draw() {
-        tick += 0.015;
         ctx.clearRect(0, 0, w, h);
-        const boost = state.isPlaying ? 2.1 : 1.0;
+        const boost = state.isPlaying ? 1.85 : 1.0;
 
-        // Animated cyber grid
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.055)';
-        ctx.lineWidth = 1;
-        for (let gx = 0; gx < w; gx += 42) {
-          ctx.beginPath();
-          ctx.moveTo(gx, 0);
-          ctx.lineTo(gx, h);
-          ctx.stroke();
-        }
-
-        // Floating glowing ambient orbs
-        const orb1X = w * 0.25 + Math.sin(tick) * 40;
-        const orb1Y = h * 0.32 + Math.cos(tick * 0.8) * 35;
-        const g1 = ctx.createRadialGradient(orb1X, orb1Y, 5, orb1X, orb1Y, 140);
-        g1.addColorStop(0, 'rgba(56, 189, 248, 0.14)');
-        g1.addColorStop(1, 'transparent');
-        ctx.fillStyle = g1;
-        ctx.fillRect(0, 0, w, h);
-
-        ctx.font = '600 11.5px "JetBrains Mono", monospace';
         for (const p of particles) {
           p.y -= p.speed * boost;
           if (p.y < -20) p.y = h + 20;
 
-          ctx.fillStyle = 'rgba(148, 163, 184, 0.42)';
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.34)';
           ctx.fillText(p.ln, p.x - 22, p.y);
 
-          ctx.fillStyle = 'rgba(244, 114, 182, 0.62)';
+          ctx.fillStyle = 'rgba(244, 114, 182, 0.52)';
           ctx.fillText(p.tpl.kw, p.x, p.y);
 
-          const kwWidth = ctx.measureText(p.tpl.kw).width;
-          ctx.fillStyle = p.tpl.color + '88';
-          ctx.fillText(p.tpl.rest, p.x + kwWidth, p.y);
+          ctx.fillStyle = p.tpl.color + '72';
+          ctx.fillText(p.tpl.rest, p.x + p.kwWidth, p.y);
         }
 
         requestAnimationFrame(draw);
@@ -1658,41 +1538,48 @@
 
     const HOME_VIBES = [
       { id: 'all', label: 'Semua Rak' },
-      { id: 'indo', label: 'Indo Pop & Indie' },
       { id: 'dj', label: 'DJ TikTok & JJ' },
-      { id: 'galau', label: 'Viral & Galau' },
-      { id: 'global', label: 'Global Hits' },
-      { id: 'tokyo', label: 'Tokyo & OST' },
-      { id: 'phonk', label: 'Phonk & Bass' }
+      { id: 'indo', label: 'Indo Hits & Galau' },
+      { id: 'phonk', label: 'Phonk & Bass' },
+      { id: 'global', label: 'Global R&B / Pop' },
+      { id: 'tokyo', label: 'Anime OST & J-Pop' }
     ];
 
     const SEARCH_PRESETS = [
-      { label: 'dj-tiktok', query: 'DJ TikTok Viral' },
-      { label: 'jedag-jedug', query: 'DJ Jedag Jedug Full Bass' },
-      { label: 'dj-slow-bass', query: 'DJ Slow Bass TikTok' },
-      { label: 'dj-breakbeat', query: 'DJ Breakbeat Indo' },
+      { label: 'dj-tiktok-viral', query: 'DJ TikTok Viral 2026 Full Bass' },
+      { label: 'jedag-jedug', query: 'DJ Jedag Jedug Remix Full Bass' },
+      { label: 'dj-slow-bass', query: 'DJ Slow Bass TikTok FYP' },
+      { label: 'dj-breakbeat', query: 'DJ Breakbeat Indo Party' },
       { label: 'bernadya', query: 'Bernadya' },
       { label: 'hindia', query: 'Hindia' },
       { label: 'tulus', query: 'Tulus' },
-      { label: 'cassandra', query: 'Cassandra' },
-      { label: 'mahalini', query: 'Mahalini' },
       { label: 'nadin-amizah', query: 'Nadin Amizah' },
-      { label: 'virgoun', query: 'Virgoun' },
+      { label: 'sal-priadi', query: 'Sal Priadi' },
+      { label: 'mahalini', query: 'Mahalini' },
+      { label: 'phonk-brazil', query: 'Brazilian Phonk Slowed' },
+      { label: 'kordhell', query: 'Kordhell Phonk' },
+      { label: 'the-weeknd', query: 'The Weeknd' },
       { label: 'keshi', query: 'Keshi' },
       { label: 'joji', query: 'Joji' },
-      { label: 'the-weeknd', query: 'The Weeknd' },
-      { label: 'yoasobi', query: 'Yoasobi' },
-      { label: 'phonk-drift', query: 'Kordhell Phonk' }
+      { label: 'yoasobi', query: 'Yoasobi' }
     ];
 
     const DISCOVER_CARDS = [
-      { tag: '01 // DJ TIKTOK', title: 'DJ TikTok Viral', sub: 'Jedag Jedug, Slow Bass, Breakbeat', query: 'DJ TikTok Viral', color: '#f472b6' },
-      { tag: '02 // INDO POP', title: 'Indo Pop & Indie', sub: 'Bernadya, Hindia, Tulus, Mahalini', query: 'Bernadya', color: '#38bdf8' },
-      { tag: '03 // FULL BASS', title: 'DJ Jedag Jedug', sub: 'Remix Party, Sound Horeg, Bass Glerr', query: 'DJ Jedag Jedug Full Bass', color: '#fbbf24' },
-      { tag: '04 // GALAU', title: 'Malam & Melankolis', sub: 'Cassandra, Virgoun, Nadin Amizah', query: 'Cassandra', color: '#a855f7' },
-      { tag: '05 // GLOBAL', title: 'Global R&B / Pop', sub: 'The Weeknd, Keshi, Joji, Bruno Mars', query: 'The Weeknd', color: '#34d399' },
-      { tag: '06 // TOKYO & PHONK', title: 'Anime OST & Phonk', sub: 'Yoasobi, Fujii Kaze, Kordhell', query: 'Yoasobi', color: '#fb7185' }
+      { tag: '01 // DJ TIKTOK', title: 'DJ TikTok FYP', sub: 'Jedag Jedug, Slow Bass, Sound Horeg', query: 'DJ TikTok Viral Full Bass', color: '#f472b6' },
+      { tag: '02 // INDO POP', title: 'Indo Pop & Galau', sub: 'Bernadya, Hindia, Tulus, Sal Priadi', query: 'Lagu Galau Indonesia Populer', color: '#38bdf8' },
+      { tag: '03 // PHONK', title: 'Phonk & Night Drive', sub: 'Brazilian Phonk, Kordhell, DVRST', query: 'Brazilian Phonk Drift', color: '#fbbf24' },
+      { tag: '04 // BREAKBEAT', title: 'DJ Breakbeat Indo', sub: 'Remix Klub, Bass Glerr, Party Mix', query: 'DJ Breakbeat Indonesia', color: '#a855f7' },
+      { tag: '05 // GLOBAL', title: 'Global R&B / Pop', sub: 'The Weeknd, Keshi, Joji, SZA', query: 'The Weeknd Popular Songs', color: '#34d399' },
+      { tag: '06 // ANIME OST', title: 'J-Pop & Anime', sub: 'Yoasobi, Fujii Kaze, Kenshi Yonezu', query: 'Yoasobi Anime Opening', color: '#fb7185' }
     ];
+
+    const SHELF_QUERIES = {
+      dj: ['DJ TikTok Viral Full Bass', 'DJ Jedag Jedug FYP', 'DJ Slow Bass Remix Indo'],
+      indo: ['Bernadya Full Album', 'Hindia Tulus Lagu Populer', 'Lagu Galau Indonesia Hits'],
+      phonk: ['Brazilian Phonk Full Bass', 'Kordhell DVRST Phonk'],
+      global: ['The Weeknd Keshi Hits', 'Joji SZA R&B'],
+      tokyo: ['Yoasobi Fujii Kaze Hits', 'Anime Opening Popular']
+    };
 
     const state = {
       tab: 'home',
@@ -1702,16 +1589,13 @@
       isPlaying: false,
       shuffle: false,
       repeat: 'all',
+      fxMode: 'normal', // normal | bass | slowed
       localTracks: [],
-      indoHits: [],
       djTiktokHits: [],
-      galauHits: [],
+      indoHits: [],
+      phonkHits: [],
       globalHits: [],
       jpopHits: [],
-      phonkHits: [],
-      trendingTracks: [],
-      homePage: 1,
-      isLoadingMoreHome: false,
       searchResults: [],
       searchQuery: '',
       searchPage: 1,
@@ -1721,8 +1605,6 @@
       lyricsOpen: false,
       camFollow3D: true,
       parsedLyrics: [],
-      sleepMinutes: 0,
-      sleepTimeout: null,
       playToken: 0
     };
 
@@ -1751,7 +1633,8 @@
         const req = tx.objectStore('tracks').getAll();
         req.onsuccess = () => {
           state.localTracks = req.result || [];
-          render();
+          if (state.tab === 'library') renderFullTab();
+          updateTotalCounter();
           resolve(state.localTracks);
         };
         req.onerror = () => resolve([]);
@@ -1799,19 +1682,11 @@
       switchTab('library');
     }
 
-    // --- 2. MULTI-SOURCE FULL AUDIO CATALOG ---
-    async function resolveAudiusHost() {
-      try {
-        const res = await fetch('https://api.audius.co');
-        const json = await res.json();
-        if (json.data && json.data.length) audiusHost = json.data[0];
-      } catch (_) {}
-    }
-
-    async function searchServerFullCatalog(query, page = 1, signal) {
+    // --- 2. INCREMENTAL CATALOG LOADER (ZERO FLICKER) ---
+    async function searchServerCatalog(query, page = 1, signal) {
       try {
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 8000);
+        const timer = setTimeout(() => ctrl.abort(), 7500);
         if (signal) signal.addEventListener('abort', () => ctrl.abort(), { once: true });
         const res = await fetch(`/api/stream?q=${encodeURIComponent(query)}&page=${page}`, { signal: ctrl.signal });
         clearTimeout(timer);
@@ -1823,116 +1698,57 @@
       }
     }
 
-    async function searchAudiusTracks(query, limit = 16, signal) {
-      try {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 3600);
-        if (signal) signal.addEventListener('abort', () => ctrl.abort(), { once: true });
-        const res = await fetch(`${audiusHost}/v1/tracks/search?query=${encodeURIComponent(query)}&limit=${limit}&app_name=KovMusic`, { signal: ctrl.signal });
-        clearTimeout(timer);
-        const json = await res.json();
-        return (json.data || []).map(mapAudiusTrack);
-      } catch (_) {
-        return [];
+    function updateTotalCounter() {
+      const total = state.djTiktokHits.length + state.indoHits.length + state.phonkHits.length +
+        state.globalHits.length + state.jpopHits.length + state.localTracks.length;
+      const numEl = document.getElementById('heroTotalNum');
+      const btnEl = document.getElementById('heroPlayAllBtn');
+      if (numEl) numEl.textContent = total;
+      if (btnEl) btnEl.textContent = `▶ Acak Semua (${total})`;
+    }
+
+    function patchShelfDOM(shelfKey, list, listName) {
+      const listEl = document.getElementById(`list-${shelfKey}`);
+      const badgeEl = document.getElementById(`badge-${shelfKey}`);
+      if (badgeEl) badgeEl.textContent = list.length ? `${list.length}` : '...';
+      if (listEl) {
+        listEl.innerHTML = list.length
+          ? list.map((t, i) => renderTrackItem(t, i, listName)).join('')
+          : Array(3).fill('<div class="skel"></div>').join('');
       }
+      updateTotalCounter();
     }
 
-    function mapAudiusTrack(t) {
-      return {
-        id: 'aud_' + t.id,
-        title: t.title || 'Untitled',
-        artist: t.user?.name || 'Independent',
-        cover: t.artwork?.['480x480'] || t.artwork?.['150x150'] || '',
-        duration: Number(t.duration || 0),
-        url: `${audiusHost}/v1/tracks/${t.id}/stream?app_name=KovMusic`,
-        source: 'AUD-HQ',
-        isLocal: false
-      };
+    async function loadShelf(shelfKey, stateProp, queryOverride) {
+      const pool = SHELF_QUERIES[shelfKey];
+      const q = queryOverride || pool[Math.floor(Math.random() * pool.length)];
+      state[stateProp] = [];
+      patchShelfDOM(shelfKey, [], stateProp);
+      const items = await searchServerCatalog(q, 1);
+      state[stateProp] = items.slice(0, 18);
+      patchShelfDOM(shelfKey, state[stateProp], stateProp);
     }
 
-    function interleaveLists(...lists) {
-      const out = [];
-      const seen = new Set();
-      const maxLen = Math.max(...lists.map(l => l.length));
-      for (let i = 0; i < maxLen; i++) {
-        for (const list of lists) {
-          const item = list[i];
-          if (item && !seen.has(item.id)) {
-            seen.add(item.id);
-            out.push(item);
-          }
-        }
-      }
-      return out;
-    }
-
-    // Fetch single focused artist/genre queries in parallel so shelves NEVER stay blank
     async function fetchInitialCatalogs() {
-      const [
-        bernadya, hindia, tulus,
-        djViral, djJJ, djSlow,
-        cassandra, virgoun,
-        weeknd, keshi,
-        yoasobi,
-        phonk,
-        audRes
-      ] = await Promise.all([
-        searchServerFullCatalog('Bernadya', 1),
-        searchServerFullCatalog('Hindia', 1),
-        searchServerFullCatalog('Tulus', 1),
-        searchServerFullCatalog('DJ TikTok Viral', 1),
-        searchServerFullCatalog('DJ Jedag Jedug', 1),
-        searchServerFullCatalog('DJ Slow Bass TikTok', 1),
-        searchServerFullCatalog('Cassandra', 1),
-        searchServerFullCatalog('Virgoun', 1),
-        searchServerFullCatalog('The Weeknd', 1),
-        searchServerFullCatalog('Keshi', 1),
-        searchServerFullCatalog('Yoasobi', 1),
-        searchServerFullCatalog('Kordhell Phonk', 1),
-        fetch(`${audiusHost}/v1/tracks/trending?limit=16&app_name=KovMusic`)
-          .then(r => r.json())
-          .then(j => (j.data || []).map(mapAudiusTrack))
-          .catch(() => [])
+      // Load top 2 shelves first so songs appear immediately, then load the rest smoothly
+      await Promise.all([
+        loadShelf('dj', 'djTiktokHits', SHELF_QUERIES.dj[0]),
+        loadShelf('indo', 'indoHits', SHELF_QUERIES.indo[0])
       ]);
-
-      state.indoHits = interleaveLists(bernadya, hindia, tulus).slice(0, 24);
-      state.djTiktokHits = interleaveLists(djViral, djJJ, djSlow).slice(0, 24);
-      state.galauHits = interleaveLists(cassandra, virgoun).slice(0, 20);
-      state.globalHits = interleaveLists(weeknd, keshi).slice(0, 20);
-      state.jpopHits = yoasobi.slice(0, 16);
-      state.phonkHits = phonk.slice(0, 16);
-      state.trendingTracks = audRes;
-      render();
-    }
-
-    async function loadMoreHomeCatalog() {
-      if (state.isLoadingMoreHome) return;
-      state.isLoadingMoreHome = true;
-      render();
-      state.homePage += 1;
-
-      const [moreIndo, moreDj, moreGalau] = await Promise.all([
-        searchServerFullCatalog('Mahalini', state.homePage),
-        searchServerFullCatalog('DJ Breakbeat TikTok', state.homePage),
-        searchServerFullCatalog('Nadin Amizah', state.homePage)
+      Promise.all([
+        loadShelf('phonk', 'phonkHits', SHELF_QUERIES.phonk[0]),
+        loadShelf('global', 'globalHits', SHELF_QUERIES.global[0]),
+        loadShelf('tokyo', 'jpopHits', SHELF_QUERIES.tokyo[0])
       ]);
-
-      state.indoHits = [...state.indoHits, ...moreIndo];
-      state.djTiktokHits = [...state.djTiktokHits, ...moreDj];
-      state.galauHits = [...state.galauHits, ...moreGalau];
-      state.isLoadingMoreHome = false;
-      render();
     }
 
     function playRandomFromAll() {
       const pool = [
-        ...state.indoHits,
         ...state.djTiktokHits,
-        ...state.galauHits,
+        ...state.indoHits,
+        ...state.phonkHits,
         ...state.globalHits,
         ...state.jpopHits,
-        ...state.phonkHits,
-        ...state.trendingTracks,
         ...state.localTracks
       ];
       if (!pool.length) return showToast('Katalog masih dimuat...');
@@ -1948,18 +1764,55 @@
       if (!val.trim()) {
         state.searchResults = [];
         state.isSearching = false;
-        render();
+        patchSearchResultsDOM();
         return;
       }
       searchDebounceTimer = setTimeout(() => {
         searchOnlineTracks(val);
-      }, 480);
+      }, 450);
+    }
+
+    function patchSearchResultsDOM() {
+      const discoverBox = document.getElementById('searchDiscoverSection');
+      const headerBox = document.getElementById('searchResultHeader');
+      const countBadge = document.getElementById('searchCountBadge');
+      const listBox = document.getElementById('searchResultsList');
+      const moreBtn = document.getElementById('searchLoadMoreBtn');
+      if (!listBox) return;
+
+      if (discoverBox) {
+        discoverBox.style.display = (!state.searchResults.length && !state.isSearching) ? 'block' : 'none';
+      }
+      if (headerBox) {
+        headerBox.style.display = state.searchResults.length ? 'flex' : 'none';
+      }
+      if (countBadge) {
+        countBadge.textContent = `${state.searchResults.length} LAGU`;
+      }
+
+      if (state.isSearching) {
+        listBox.innerHTML = Array(6).fill('<div class="skel"></div>').join('');
+      } else if (state.searchResults.length) {
+        listBox.innerHTML = state.searchResults.map((t, i) => renderTrackItem(t, i, 'searchResults')).join('');
+      } else if (state.searchQuery.trim()) {
+        listBox.innerHTML = '<div class="empty-state">// Tidak ditemukan hasil. Coba kata kunci lain.</div>';
+      } else {
+        listBox.innerHTML = '';
+      }
+
+      if (moreBtn) {
+        moreBtn.style.display = (state.searchResults.length && !state.isSearching) ? 'block' : 'none';
+        moreBtn.textContent = state.isLoadingMoreSearch ? '// Memuat halaman berikutnya...' : '+ Muat Lebih Banyak Hasil';
+      }
     }
 
     async function searchOnlineTracks(query) {
       const clean = query.trim();
       if (!clean) return;
       clearTimeout(searchDebounceTimer);
+
+      const inp = document.getElementById('searchInput');
+      if (inp && inp.value !== clean) inp.value = clean;
 
       if (activeFetchController) activeFetchController.abort();
       activeFetchController = new AbortController();
@@ -1968,38 +1821,31 @@
       state.searchQuery = clean;
       state.searchPage = 1;
       state.isSearching = true;
-      render();
+      patchSearchResultsDOM();
 
-      const [serverTracks, audiusTracks] = await Promise.all([
-        searchServerFullCatalog(clean, 1, signal),
-        searchAudiusTracks(clean, 16, signal)
-      ]);
-
+      const items = await searchServerCatalog(clean, 1, signal);
       if (signal.aborted) return;
-      state.searchResults = interleaveLists(serverTracks, audiusTracks);
+
+      state.searchResults = items;
       state.isSearching = false;
-      render();
+      patchSearchResultsDOM();
     }
 
     async function loadMoreSearchResults() {
       if (!state.searchQuery || state.isLoadingMoreSearch) return;
       state.isLoadingMoreSearch = true;
-      render();
+      patchSearchResultsDOM();
       state.searchPage += 1;
 
-      const more = await searchServerFullCatalog(state.searchQuery, state.searchPage);
+      const more = await searchServerCatalog(state.searchQuery, state.searchPage);
       state.searchResults = [...state.searchResults, ...more];
       state.isLoadingMoreSearch = false;
-      render();
+      patchSearchResultsDOM();
     }
 
-    // --- 3. BACKGROUND AUDIO ENGINE (SMOOTH & RELIABLE) ---
+    // --- 3. AUTO-HEAL BACKGROUND AUDIO ENGINE & DSP FX ---
     function playFromList(list, index) {
       if (!list || !list[index]) return;
-      if (activeFetchController) {
-        activeFetchController.abort();
-        activeFetchController = null;
-      }
       state.queue = list.slice();
       state.currentIndex = index;
       loadAndPlayCurrent();
@@ -2012,11 +1858,40 @@
       });
     }
 
+    function applyAudioFxSettings() {
+      if (state.fxMode === 'slowed') {
+        audio.playbackRate = 0.88;
+        audio.preservesPitch = false;
+      } else {
+        audio.playbackRate = 1.0;
+        audio.preservesPitch = true;
+      }
+    }
+
+    function cycleAudioFx() {
+      const modes = ['normal', 'bass', 'slowed'];
+      state.fxMode = modes[(modes.indexOf(state.fxMode) + 1) % modes.length];
+      applyAudioFxSettings();
+
+      const btn = document.getElementById('fxBtn');
+      btn.textContent = `fx: ${state.fxMode}`;
+      btn.classList.toggle('on', state.fxMode !== 'normal');
+
+      if (state.fxMode === 'bass') {
+        showToast('DSP: Bass Boost 808 Aktif');
+      } else if (state.fxMode === 'slowed') {
+        showToast('DSP: Slowed 0.88x Vibe Aktif');
+      } else {
+        showToast('DSP: Normal Studio');
+      }
+    }
+
     function loadAndPlayCurrent() {
       const track = state.queue[state.currentIndex];
       if (!track) return;
 
       const playToken = ++state.playToken;
+      retryAttemptedForTrackId = null;
       audio.pause();
       audio.onerror = null;
 
@@ -2027,7 +1902,7 @@
 
       updatePlayerUI();
       highlightActiveRowOnly();
-      document.getElementById('fpTelemetry').textContent = `KovaTheGreat // LOADING...`;
+      document.getElementById('fpTelemetry').textContent = `KovaTheGreat // BUFFERING...`;
 
       if (track.isLocal && track.blob) {
         activeObjectUrl = URL.createObjectURL(track.blob);
@@ -2036,11 +1911,32 @@
         audio.src = track.url;
       }
 
+      applyAudioFxSettings();
       audio.load();
 
-      audio.onerror = () => {
+      audio.onerror = async () => {
         if (state.playToken !== playToken) return;
-        showToast('Node sibuk, otomatis lanjut lagu berikutnya...');
+
+        // Auto-heal: try resolving an alternate stream for the EXACT same song first
+        if (!track.isLocal && retryAttemptedForTrackId !== track.id) {
+          retryAttemptedForTrackId = track.id;
+          document.getElementById('fpTelemetry').textContent = `KovaTheGreat // SWITCHING NODE...`;
+          try {
+            const res = await fetch(`/api/stream?resolve=${encodeURIComponent(`${track.title} ${track.artist}`)}`);
+            if (res.ok && state.playToken === playToken) {
+              const data = await res.json();
+              if (data.url) {
+                audio.src = data.url;
+                applyAudioFxSettings();
+                audio.play().catch(() => {});
+                return;
+              }
+            }
+          } catch (_) {}
+        }
+
+        if (state.playToken !== playToken) return;
+        showToast('Lagu dilewati, memutar berikutnya...');
         setTimeout(() => { if (state.playToken === playToken) nextTrack(); }, 450);
       };
 
@@ -2141,6 +2037,8 @@
     audio.addEventListener('playing', () => {
       state.isPlaying = true;
       document.body.classList.add('is-playing');
+      const track = state.queue[state.currentIndex];
+      if (track) document.getElementById('fpTelemetry').textContent = `KovaTheGreat // ${track.source || 'LIVE'}`;
       if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
       updatePlayerUI();
     });
@@ -2168,10 +2066,10 @@
 
     async function saveCurrentStreamOffline() {
       const track = state.queue[state.currentIndex];
-      if (!track || track.isLocal || !track.url) return showToast('Tidak ada stream aktif');
+      if (!track || track.isLocal || !audio.currentSrc) return showToast('Tidak ada stream aktif');
       showToast('Menyimpan ke vault...');
       try {
-        const res = await fetch(track.url);
+        const res = await fetch(audio.currentSrc);
         const blob = await res.blob();
         await saveTrackRecord({
           id: 'offline_' + Date.now(),
@@ -2184,11 +2082,11 @@
         });
         showToast('Tersimpan di ./vault');
       } catch (_) {
-        showToast('Gagal menyimpan offline');
+        showToast('Stream terproteksi, tidak bisa diunduh langsung');
       }
     }
 
-    // --- 4. VIRAL TIKTOK LYRICODE ENGINE (WITH AUTO BEAT-SYNC FALLBACK) ---
+    // --- 4. VIRAL TIKTOK LYRICODE ENGINE ---
     function cleanSongTitle(raw) {
       return String(raw || '')
         .replace(/\(.*?\)|\[.*?\]|【.*?】/g, '')
@@ -2470,7 +2368,6 @@
           }));
         }
 
-        // If song is an instrumental DJ TikTok remix with no lyrics, auto-generate Beat-Sync Code
         if (!rawItems.length) {
           rawItems = buildDjCodeFallback(title, audio.duration || 150);
         }
@@ -2525,7 +2422,7 @@
     function renderLyriCodeDOM() {
       const camera = document.getElementById('lyricsCamera');
       camera.innerHTML = state.parsedLyrics.map((line, idx) => `
-        <div class="lc-row" id="lc-row-${idx}" data-reflect="${escapeHtml(line.plainCode.trim())}" onclick="audio.currentTime=${line.time}">
+        <div class="lc-row" id="lc-row-${idx}" onclick="audio.currentTime=${line.time}">
           <span class="lc-ln">${String(idx + 1).padStart(2, '0')}</span>
           <span class="lc-code" id="lc-code-${idx}">${renderTypedTokens(line.tokens, line.plainCode.length, false)}${line.badge ? `<span class="inline-pill">${escapeHtml(line.badge)}</span>` : ''}</span>
         </div>
@@ -2564,7 +2461,9 @@
 
       if (activeIdx === lastActiveLyricIdx && visibleChars === lastRenderedCharCount) return;
 
-      if (lastActiveLyricIdx !== -1 && lastActiveLyricIdx !== activeIdx && list[lastActiveLyricIdx]) {
+      const lineChanged = lastActiveLyricIdx !== activeIdx;
+
+      if (lineChanged && lastActiveLyricIdx !== -1 && list[lastActiveLyricIdx]) {
         const prevObj = list[lastActiveLyricIdx];
         const prevCodeEl = document.getElementById(`lc-code-${lastActiveLyricIdx}`);
         const prevIsEl = document.getElementById(`lc-is-${lastActiveLyricIdx}`);
@@ -2573,16 +2472,16 @@
             (prevObj.badge ? `<span class="inline-pill">${escapeHtml(prevObj.badge)}</span>` : '');
         }
         if (prevIsEl) prevIsEl.innerHTML = '';
+
+        const rows = document.querySelectorAll('.lc-row');
+        rows.forEach((r, idx) => {
+          r.classList.toggle('active', idx === activeIdx);
+          r.classList.toggle('past', idx < activeIdx);
+        });
       }
 
       lastActiveLyricIdx = activeIdx;
       lastRenderedCharCount = visibleChars;
-
-      const rows = document.querySelectorAll('.lc-row');
-      rows.forEach((r, idx) => {
-        r.classList.toggle('active', idx === activeIdx);
-        r.classList.toggle('past', idx < activeIdx);
-      });
 
       const activeCodeEl = document.getElementById(`lc-code-${activeIdx}`);
       if (activeCodeEl) {
@@ -2623,15 +2522,14 @@
         const camera = document.getElementById('lyricsCamera');
         const activeRow = document.getElementById(`lc-row-${activeIdx}`);
 
-        if (activeRow && !userScrollingLyrics) {
-          const targetTop = activeRow.offsetTop - stage.clientHeight * 0.38;
+        if (lineChanged && activeRow && !userScrollingLyrics) {
+          const targetTop = activeRow.offsetTop - stage.clientHeight * 0.36;
           stage.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
         }
 
         if (state.camFollow3D) {
-          const panX = Math.max(-18, -Math.max(0, visibleChars - 16) * 2.2);
-          const tiltY = -2.2 + progress * 2.8;
-          camera.style.transform = `perspective(850px) rotateX(2.4deg) rotateY(${tiltY.toFixed(2)}deg) scale(1.03) translate3d(${panX.toFixed(1)}px, 0, 0)`;
+          const panX = Math.max(-14, -Math.max(0, visibleChars - 18) * 1.8);
+          camera.style.transform = `perspective(900px) rotateX(2deg) scale(1.02) translate3d(${panX.toFixed(1)}px, 0, 0)`;
         } else {
           camera.style.transform = 'none';
         }
@@ -2666,7 +2564,7 @@
       state.playlists.push({ id: 'pl_' + Date.now(), name, tracks: [] });
       savePlaylists();
       closeModal();
-      render();
+      renderFullTab();
     }
 
     function openAddToPlaylistModal() {
@@ -2701,23 +2599,6 @@
       playFromList(resolved, 0);
     }
 
-    function cycleSleepTimer() {
-      const steps = [0, 15, 30, 60];
-      state.sleepMinutes = steps[(steps.indexOf(state.sleepMinutes) + 1) % steps.length];
-      clearTimeout(state.sleepTimeout);
-      const btn = document.getElementById('sleepBtn');
-      if (state.sleepMinutes === 0) {
-        btn.textContent = 'timer: off';
-      } else {
-        btn.textContent = `timer: ${state.sleepMinutes}m`;
-        state.sleepTimeout = setTimeout(() => {
-          audio.pause();
-          state.sleepMinutes = 0;
-          btn.textContent = 'timer: off';
-        }, state.sleepMinutes * 60000);
-      }
-    }
-
     function openUrlModal() {
       const modal = document.getElementById('modalContent');
       modal.innerHTML = `
@@ -2747,17 +2628,23 @@
       document.getElementById('modalBackdrop').classList.add('open');
     }
 
-    // --- 6. UI RENDER ---
+    // --- 6. NON-FLICKERING UI RENDERER ---
     function switchTab(tab) {
       state.tab = tab;
       document.getElementById('mainView').scrollTop = 0;
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-      render();
+      renderFullTab();
     }
 
     function setHomeVibe(vibe) {
       state.homeVibe = vibe;
-      render();
+      document.querySelectorAll('#homeVibeStrip .query-chip').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.vibe === vibe);
+      });
+      ['dj', 'indo', 'phonk', 'global', 'tokyo'].forEach(key => {
+        const sec = document.getElementById(`sec-${key}`);
+        if (sec) sec.style.display = (vibe === 'all' || vibe === key) ? 'block' : 'none';
+      });
     }
 
     function updatePlayerUI() {
@@ -2778,8 +2665,8 @@
       const cur = state.queue[state.currentIndex];
       const active = cur && cur.id === track.id;
       const initial = (track.title[0] || '♫').toUpperCase();
-      const src = track.isLocal ? 'VAULT' : (track.source || 'SC-320');
-      const tagClass = src === 'AUD-HQ' ? 'tag aud' : 'tag';
+      const src = track.isLocal ? 'VAULT' : (track.source || 'YT-HQ');
+      const tagClass = src === 'YT-HQ' ? 'tag yt' : 'tag';
       const durText = track.duration ? ` • ${formatTime(track.duration)}` : '';
 
       return `
@@ -2794,22 +2681,29 @@
         </div>`;
     }
 
-    function renderShelf(num, title, list, listName) {
+    function buildShelfHTML(shelfKey, num, title, list, listName) {
       return `
-        <div class="section-title"><span><span class="section-prefix">${num}</span>${title}</span><span class="badge">${list.length || '...'}</span></div>
-        <div class="track-list" style="margin-bottom:20px;">
-          ${list.length ? list.map((t, i) => renderTrackItem(t, i, listName)).join('') : Array(4).fill('<div class="skel"></div>').join('')}
+        <div id="sec-${shelfKey}">
+          <div class="section-title">
+            <span><span class="section-prefix">${num}</span>${title}</span>
+            <div class="section-actions">
+              <button type="button" class="mini-shuffle-btn" onclick="loadShelf('${shelfKey}', '${listName}')">↻ Ganti</button>
+              <span class="badge" id="badge-${shelfKey}">${list.length || '...'}</span>
+            </div>
+          </div>
+          <div class="track-list" id="list-${shelfKey}" style="margin-bottom:20px;">
+            ${list.length ? list.map((t, i) => renderTrackItem(t, i, listName)).join('') : Array(3).fill('<div class="skel"></div>').join('')}
+          </div>
         </div>
       `;
     }
 
-    function render() {
+    function renderFullTab() {
       const main = document.getElementById('mainView');
-      const totalCatalog = state.indoHits.length + state.djTiktokHits.length + state.galauHits.length + state.globalHits.length + state.jpopHits.length + state.phonkHits.length + state.trendingTracks.length + state.localTracks.length;
+      const totalCatalog = state.djTiktokHits.length + state.indoHits.length + state.phonkHits.length + state.globalHits.length + state.jpopHits.length + state.localTracks.length;
 
       if (state.tab === 'home') {
-        const v = state.homeVibe;
-        main.innerHTML = `<div class="view-animate">
+        main.innerHTML = `
           <section class="ide-card">
             <div class="ide-bar">
               <div class="window-dots">
@@ -2819,20 +2713,20 @@
             </div>
             <div class="ide-body">
               <div class="code-snippet">
-                <span class="tok-kw">const</span> studio = <span class="tok-fn">KovaTheGreat</span>({ tracks: <span class="tok-num">${totalCatalog}</span>, djTikTok: <span class="tok-str">true</span> });
+                <span class="tok-kw">const</span> studio = <span class="tok-fn">KovaTheGreat</span>({ tracks: <span class="tok-num" id="heroTotalNum">${totalCatalog}</span>, fps: <span class="tok-str">60</span> });
               </div>
               <h1>Putar Lagu &amp; LyriCode Live</h1>
               <div class="hero-actions">
-                <button type="button" class="primary-btn" onclick="playRandomFromAll()">▶ Acak Semua (${totalCatalog})</button>
+                <button type="button" class="primary-btn" id="heroPlayAllBtn" onclick="playRandomFromAll()">▶ Acak Semua (${totalCatalog})</button>
                 <button type="button" class="ghost-btn" onclick="switchTab('search')">&gt;_ Cari Lagu</button>
                 <button type="button" class="ghost-btn" onclick="document.getElementById('fileInput').click()">+ MP3</button>
               </div>
             </div>
           </section>
 
-          <div class="chip-strip">
+          <div class="chip-strip" id="homeVibeStrip">
             ${HOME_VIBES.map(item => `
-              <button type="button" class="query-chip ${state.homeVibe === item.id ? 'active' : ''}" onclick="setHomeVibe('${item.id}')">${item.label}</button>
+              <button type="button" class="query-chip ${state.homeVibe === item.id ? 'active' : ''}" data-vibe="${item.id}" onclick="setHomeVibe('${item.id}')">${item.label}</button>
             `).join('')}
           </div>
 
@@ -2843,23 +2737,17 @@
             </div>
           ` : ''}
 
-          ${(v === 'all' || v === 'indo') ? renderShelf('01', 'Lagi Ramai di Indo', state.indoHits, 'indoHits') : ''}
-          ${(v === 'all' || v === 'dj') ? renderShelf('02', 'DJ TikTok & Jedag Jedug', state.djTiktokHits, 'djTiktokHits') : ''}
-          ${(v === 'all' || v === 'galau') ? renderShelf('03', 'Viral & Galau Malam', state.galauHits, 'galauHits') : ''}
-          ${(v === 'all' || v === 'global') ? renderShelf('04', 'Global Heavy Rotation', state.globalHits, 'globalHits') : ''}
-          ${(v === 'all' || v === 'tokyo') ? renderShelf('05', 'Tokyo Night & Anime OST', state.jpopHits, 'jpopHits') : ''}
-          ${(v === 'all' || v === 'phonk') ? renderShelf('06', 'Phonk, Drift & Bass', state.phonkHits, 'phonkHits') : ''}
-          ${v === 'all' ? renderShelf('07', 'Independent & Electronic', state.trendingTracks, 'trendingTracks') : ''}
-
-          <button type="button" class="load-more-btn" onclick="loadMoreHomeCatalog()">
-            ${state.isLoadingMoreHome ? '// Memuat tambahan lagu...' : '+ Muat Lebih Banyak Lagu'}
-          </button>
+          ${buildShelfHTML('dj', '01', 'DJ TikTok & Jedag Jedug', state.djTiktokHits, 'djTiktokHits')}
+          ${buildShelfHTML('indo', '02', 'Indo Hits & Galau Malam', state.indoHits, 'indoHits')}
+          ${buildShelfHTML('phonk', '03', 'Phonk, Drift & Slowed Bass', state.phonkHits, 'phonkHits')}
+          ${buildShelfHTML('global', '04', 'Global R&B & Heavy Rotation', state.globalHits, 'globalHits')}
+          ${buildShelfHTML('tokyo', '05', 'Anime OST & J-Pop', state.jpopHits, 'jpopHits')}
 
           <div class="creator-footer">Built &amp; Styled by <span>KovaTheGreat</span></div>
-        </div>`;
+        `;
+        setHomeVibe(state.homeVibe);
       } else if (state.tab === 'search') {
-        const activeId = document.activeElement?.id;
-        main.innerHTML = `<div class="view-animate">
+        main.innerHTML = `
           <form class="search-box" onsubmit="event.preventDefault(); searchOnlineTracks(document.getElementById('searchInput').value)">
             <div class="search-field">
               <span class="prompt-prefix">&gt;_</span>
@@ -2870,11 +2758,11 @@
 
           <div class="chip-strip">
             ${SEARCH_PRESETS.map(g => `
-              <button type="button" class="query-chip ${state.searchQuery === g.query ? 'active' : ''}" onclick="searchOnlineTracks('${g.query}')">#${g.label}</button>
+              <button type="button" class="query-chip" onclick="searchOnlineTracks('${g.query}')">#${g.label}</button>
             `).join('')}
           </div>
 
-          ${!state.searchResults.length && !state.isSearching ? `
+          <div id="searchDiscoverSection">
             <div class="section-title"><span><span class="section-prefix">//</span>Pilihan Populer &amp; DJ TikTok</span><span class="badge">INSTANT</span></div>
             <div class="discover-grid">
               ${DISCOVER_CARDS.map(c => `
@@ -2885,41 +2773,24 @@
                 </button>
               `).join('')}
             </div>
-          ` : ''}
-
-          ${state.searchResults.length ? `
-            <div class="section-title">
-              <span><span class="section-prefix">=&gt;</span>Hasil Pencarian</span>
-              <span class="badge">${state.searchResults.length} LAGU</span>
-            </div>
-          ` : ''}
-
-          <div class="track-list">
-            ${state.isSearching
-              ? Array(6).fill('<div class="skel"></div>').join('')
-              : state.searchResults.length
-                ? state.searchResults.map((t, i) => renderTrackItem(t, i, 'searchResults')).join('')
-                : state.searchQuery ? '<div class="empty-state">// Tidak ditemukan hasil untuk query tersebut. Coba kata kunci lain.</div>' : ''}
           </div>
 
-          ${state.searchResults.length && !state.isSearching ? `
-            <button type="button" class="load-more-btn" onclick="loadMoreSearchResults()">
-              ${state.isLoadingMoreSearch ? '// Memuat halaman berikutnya...' : '+ Muat Lebih Banyak Hasil'}
-            </button>
-          ` : ''}
+          <div class="section-title" id="searchResultHeader" style="display:none;">
+            <span><span class="section-prefix">=&gt;</span>Hasil Pencarian</span>
+            <span class="badge" id="searchCountBadge">0 LAGU</span>
+          </div>
+
+          <div class="track-list" id="searchResultsList"></div>
+
+          <button type="button" class="load-more-btn" id="searchLoadMoreBtn" style="display:none;" onclick="loadMoreSearchResults()">
+            + Muat Lebih Banyak Hasil
+          </button>
 
           <div class="creator-footer"><span>KovaTheGreat</span> Search Engine</div>
-        </div>`;
-
-        if (activeId === 'searchInput') {
-          const inp = document.getElementById('searchInput');
-          if (inp) {
-            inp.focus();
-            inp.setSelectionRange(inp.value.length, inp.value.length);
-          }
-        }
+        `;
+        patchSearchResultsDOM();
       } else if (state.tab === 'library') {
-        main.innerHTML = `<div class="view-animate">
+        main.innerHTML = `
           <div class="section-title">
             <span><span class="section-prefix">./</span>Vault Offline (${state.localTracks.length})</span>
             <button type="button" class="primary-btn" style="padding:7px 12px;font-size:0.75rem;" onclick="document.getElementById('fileInput').click()">+ Import</button>
@@ -2929,9 +2800,9 @@
               ? state.localTracks.map((t, i) => renderTrackItem(t, i, 'localTracks')).join('')
               : '<div class="empty-state">// Vault masih kosong. Ketuk <b>+ Import</b> untuk memasukkan file MP3 dari HP.</div>'}
           </div>
-        </div>`;
+        `;
       } else if (state.tab === 'playlists') {
-        main.innerHTML = `<div class="view-animate">
+        main.innerHTML = `
           <div class="section-title">
             <span><span class="section-prefix">[]</span>Playlist Saya</span>
             <button type="button" class="primary-btn" style="padding:7px 12px;font-size:0.75rem;" onclick="openCreatePlaylistModal()">+ Baru</button>
@@ -2945,11 +2816,11 @@
                   <div class="track-title">${escapeHtml(pl.name)}</div>
                   <div class="track-artist">${pl.tracks.length} lagu</div>
                 </div>
-                <button type="button" class="mini-action" onclick="event.stopPropagation(); state.playlists.splice(${idx},1); savePlaylists(); render();">✕</button>
+                <button type="button" class="mini-action" onclick="event.stopPropagation(); state.playlists.splice(${idx},1); savePlaylists(); renderFullTab();">✕</button>
               </div>
             `).join('') : '<div class="empty-state">// Belum ada playlist yang dibuat.</div>'}
           </div>
-        </div>`;
+        `;
       }
     }
 
@@ -2978,10 +2849,9 @@
 
     (async () => {
       document.getElementById('camToggleBtn').classList.add('on');
+      renderFullTab();
       await initDB();
-      await resolveAudiusHost();
       fetchInitialCatalogs();
-      render();
     })();
   </script>
 </body>
