@@ -14,7 +14,7 @@ async function getSoundCloudClientId(forceRefresh = false) {
   const html = await res.text();
   const scriptUrls = [...html.matchAll(/https:\/\/a-v2\.sndcdn\.com\/assets\/[^"']+\.js/g)].map(m => m[0]);
 
-  for (let i = scriptUrls.length - 1; i >= Math.max(0, scriptUrls.length - 5); i--) {
+  for (let i = scriptUrls.length - 1; i >= Math.max(0, scriptUrls.length - 6); i--) {
     try {
       const jsText = await fetch(scriptUrls[i]).then(r => r.text());
       const match = jsText.match(/client_id\s*[:=]\s*"([a-zA-Z0-9]{32})"/);
@@ -29,15 +29,15 @@ async function getSoundCloudClientId(forceRefresh = false) {
   throw new Error('Gagal mengambil client_id SoundCloud');
 }
 
-async function searchSoundCloud(query, retry = true) {
+async function searchSoundCloud(query, limit = 20, offset = 0, retry = true) {
   const clientId = await getSoundCloudClientId(!retry);
-  const url = `https://api-v2.soundcloud.com/search/tracks?q=${encodeURIComponent(query)}&client_id=${clientId}&limit=18`;
+  const url = `https://api-v2.soundcloud.com/search/tracks?q=${encodeURIComponent(query)}&client_id=${clientId}&limit=32&offset=${offset}`;
   const res = await fetch(url, {
     headers: { 'User-Agent': 'Mozilla/5.0' }
   });
 
   if ((res.status === 401 || res.status === 403) && retry) {
-    return searchSoundCloud(query, false);
+    return searchSoundCloud(query, limit, offset, false);
   }
   if (!res.ok) return [];
 
@@ -47,7 +47,7 @@ async function searchSoundCloud(query, retry = true) {
   return collection
     .map(t => {
       if (!t || !t.streamable || t.policy === 'SNIP') return null;
-      if ((t.duration || 0) < 45000) return null; // Lewati cuplikan 30 detik
+      if ((t.duration || 0) < 45000) return null;
 
       const transcodings = t.media?.transcodings || [];
       const prog = transcodings.find(tr => tr.format?.protocol === 'progressive');
@@ -61,49 +61,65 @@ async function searchSoundCloud(query, retry = true) {
         cover,
         duration: Math.round((t.duration || 0) / 1000),
         url: `/api/stream?sc=${encodeURIComponent(prog.url)}`,
-        source: 'FULL-MP3'
+        source: 'SC-320'
       };
     })
     .filter(Boolean)
-    .slice(0, 12);
+    .slice(0, limit);
 }
 
-async function searchSaavn(query) {
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 2800);
-    const res = await fetch(`https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(query)}&limit=8`, {
-      signal: ctrl.signal
-    });
-    clearTimeout(timer);
-    if (!res.ok) return [];
+async function searchSaavn(query, limit = 15, page = 1) {
+  const endpoints = [
+    `https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(query)}&limit=${limit}&page=${page}`,
+    `https://jiosaavn-api-privatecvc2.vercel.app/search/songs?query=${encodeURIComponent(query)}&limit=${limit}&page=${page}`
+  ];
 
-    const json = await res.json();
-    const list = json?.data?.results || [];
-    return list
-      .map(item => {
-        const imgs = item.image || [];
-        const dls = item.downloadUrl || [];
-        const bestImg = imgs[imgs.length - 1]?.url || imgs[imgs.length - 1]?.link || '';
-        const bestDl = dls[dls.length - 1]?.url || dls[dls.length - 1]?.link || '';
-        const artist = (item.artists?.primary || []).map(a => a.name).join(', ') || item.primaryArtists || 'Unknown';
-        const title = (item.name || item.title || 'Untitled').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
-        return bestDl
-          ? {
-              id: 'svn_' + item.id,
-              title,
-              artist,
-              cover: bestImg,
-              duration: Number(item.duration || 0),
-              url: bestDl,
-              source: '320K-FULL'
-            }
-          : null;
-      })
-      .filter(Boolean);
-  } catch (_) {
-    return [];
+  for (const ep of endpoints) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 3000);
+      const res = await fetch(ep, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!res.ok) continue;
+
+      const json = await res.json();
+      const list = json?.data?.results || [];
+      if (!list.length) continue;
+
+      return list
+        .map(item => {
+          const imgs = item.image || [];
+          const dls = item.downloadUrl || [];
+          const bestImg = imgs[imgs.length - 1]?.url || imgs[imgs.length - 1]?.link || '';
+          const bestDl = dls[dls.length - 1]?.url || dls[dls.length - 1]?.link || '';
+          const artist = (item.artists?.primary || []).map(a => a.name).join(', ') || item.primaryArtists || 'Unknown';
+          const title = (item.name || item.title || 'Untitled').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+          return bestDl
+            ? {
+                id: 'svn_' + item.id,
+                title,
+                artist,
+                cover: bestImg,
+                duration: Number(item.duration || 0),
+                url: bestDl,
+                source: 'HQ-MP4'
+              }
+            : null;
+        })
+        .filter(Boolean);
+    } catch (_) {}
   }
+  return [];
+}
+
+function deduplicateTracks(tracks) {
+  const seen = new Set();
+  return tracks.filter(t => {
+    const key = `${t.title.toLowerCase().replace(/[^a-z0-9]/g, '')}_${t.artist.toLowerCase().slice(0, 10)}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 export default async function handler(req, res) {
@@ -114,10 +130,11 @@ export default async function handler(req, res) {
     return res.status(200).end();
   }
 
-  const { q, sc } = req.query;
+  const { q, sc, page = '1' } = req.query;
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const offset = (pageNum - 1) * 20;
 
   try {
-    // 1. RESOLVE DIRECT MP3 CDN URL & REDIRECT
     if (sc) {
       if (!sc.startsWith('https://api-v2.soundcloud.com/')) {
         return res.status(400).json({ error: 'Invalid stream endpoint' });
@@ -136,31 +153,29 @@ export default async function handler(req, res) {
       }
 
       if (!streamRes.ok) {
-        return res.status(502).json({ error: 'Gagal memuat stream audio' });
+        return res.status(502).json({ error: 'Stream node unavailable' });
       }
 
       const streamData = await streamRes.json();
       if (!streamData?.url) {
-        return res.status(502).json({ error: 'URL audio kosong' });
+        return res.status(502).json({ error: 'Empty stream URL' });
       }
 
       return res.redirect(302, streamData.url);
     }
 
-    // 2. PENCARIAN LAGU FULL (SOUNDCLOUD + JIOSAAVN)
     if (q) {
       const [scTracks, svnTracks] = await Promise.all([
-        searchSoundCloud(q).catch(() => []),
-        searchSaavn(q).catch(() => [])
+        searchSoundCloud(q, 20, offset).catch(() => []),
+        searchSaavn(q, 15, pageNum).catch(() => [])
       ]);
 
-      return res.status(200).json({
-        items: [...scTracks, ...svnTracks]
-      });
+      const merged = deduplicateTracks([...scTracks, ...svnTracks]);
+      return res.status(200).json({ items: merged });
     }
 
-    return res.status(400).json({ error: 'Parameter q atau sc wajib diisi' });
+    return res.status(400).json({ error: 'Missing query parameter q or sc' });
   } catch (err) {
-    return res.status(500).json({ error: err.message || 'Server error' });
+    return res.status(500).json({ error: err.message || 'Internal server error' });
   }
 }
