@@ -14,7 +14,7 @@ async function getSoundCloudClientId(forceRefresh = false) {
   const html = await res.text();
   const scriptUrls = [...html.matchAll(/https:\/\/a-v2\.sndcdn\.com\/assets\/[^"']+\.js/g)].map(m => m[0]);
 
-  for (let i = scriptUrls.length - 1; i >= Math.max(0, scriptUrls.length - 6); i--) {
+  for (let i = scriptUrls.length - 1; i >= Math.max(0, scriptUrls.length - 8); i--) {
     try {
       const jsText = await fetch(scriptUrls[i]).then(r => r.text());
       const match = jsText.match(/client_id\s*[:=]\s*"([a-zA-Z0-9]{32})"/);
@@ -29,9 +29,9 @@ async function getSoundCloudClientId(forceRefresh = false) {
   throw new Error('Gagal mengambil client_id SoundCloud');
 }
 
-async function searchSoundCloud(query, limit = 28, offset = 0, retry = true) {
+async function searchSoundCloud(query, limit = 30, offset = 0, retry = true) {
   const clientId = await getSoundCloudClientId(!retry);
-  const url = `https://api-v2.soundcloud.com/search/tracks?q=${encodeURIComponent(query)}&client_id=${clientId}&limit=40&offset=${offset}`;
+  const url = `https://api-v2.soundcloud.com/search/tracks?q=${encodeURIComponent(query)}&client_id=${clientId}&limit=45&offset=${offset}`;
   const res = await fetch(url, {
     headers: { 'User-Agent': 'Mozilla/5.0' }
   });
@@ -47,7 +47,7 @@ async function searchSoundCloud(query, limit = 28, offset = 0, retry = true) {
   return collection
     .map(t => {
       if (!t || !t.streamable || t.policy === 'SNIP') return null;
-      if ((t.duration || 0) < 45000) return null;
+      if ((t.duration || 0) < 35000) return null;
 
       const transcodings = t.media?.transcodings || [];
       const prog = transcodings.find(tr => tr.format?.protocol === 'progressive');
@@ -68,7 +68,7 @@ async function searchSoundCloud(query, limit = 28, offset = 0, retry = true) {
     .slice(0, limit);
 }
 
-async function searchSaavn(query, limit = 18, page = 1) {
+async function searchSaavn(query, limit = 20, page = 1) {
   const endpoints = [
     `https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(query)}&limit=${limit}&page=${page}`,
     `https://jiosaavn-api-privatecvc2.vercel.app/search/songs?query=${encodeURIComponent(query)}&limit=${limit}&page=${page}`
@@ -77,7 +77,7 @@ async function searchSaavn(query, limit = 18, page = 1) {
   for (const ep of endpoints) {
     try {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 3200);
+      const timer = setTimeout(() => ctrl.abort(), 4500);
       const res = await fetch(ep, { signal: ctrl.signal });
       clearTimeout(timer);
       if (!res.ok) continue;
@@ -115,7 +115,7 @@ async function searchSaavn(query, limit = 18, page = 1) {
 function deduplicateTracks(tracks) {
   const seen = new Set();
   return tracks.filter(t => {
-    const key = `${t.title.toLowerCase().replace(/[^a-z0-9]/g, '')}_${t.artist.toLowerCase().slice(0, 10)}`;
+    const key = `${t.title.toLowerCase().replace(/[^a-z0-9]/g, '')}_${t.artist.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12)}`;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -132,7 +132,7 @@ export default async function handler(req, res) {
 
   const { q, sc, page = '1' } = req.query;
   const pageNum = Math.max(1, parseInt(page, 10) || 1);
-  const offset = (pageNum - 1) * 28;
+  const offset = (pageNum - 1) * 30;
 
   try {
     if (sc) {
@@ -166,8 +166,8 @@ export default async function handler(req, res) {
 
     if (q) {
       const [scTracks, svnTracks] = await Promise.all([
-        searchSoundCloud(q, 28, offset).catch(() => []),
-        searchSaavn(q, 18, pageNum).catch(() => [])
+        searchSoundCloud(q, 30, offset).catch(() => []),
+        searchSaavn(q, 20, pageNum).catch(() => [])
       ]);
 
       const merged = deduplicateTracks([...scTracks, ...svnTracks]);
